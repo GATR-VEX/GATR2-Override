@@ -2,11 +2,10 @@
 # Libraries from lib/ for a PROS project, built into $(BINDIR)/lib/.
 #   spectagatr  live viewer
 #   locagatr    robot pose. Needs GATR2_BRAIN_LIBS := locagatr
-#   navigatr    routes. Needs locagatr
 # Include it on both sides of common.mk:
 #
 #   GATR2_LIB_ROOT ?= ../lib
-#   GATR2_LIBS := spectagatr locagatr navigatr
+#   GATR2_LIBS := spectagatr locagatr
 #   include $(GATR2_LIB_ROOT)/lib.mk
 #   -include ./common.mk
 #   include $(GATR2_LIB_ROOT)/lib.mk
@@ -53,24 +52,6 @@ GATR2_LIB_SRC_locagatr := \
 
 GATR2_LIB_INC_locagatr := \
 	$(GATR2_LIB_ROOT)/locaGATR/include \
-	$(GATR2_LIB_ROOT)/gatr2/include
-
-GATR2_LIB_SRC_navigatr := \
-	$(GATR2_LIB_ROOT)/naviGATR/src/route.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/path.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/profiles/profile.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/pipeline.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/profiles/trapezoid_profile.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/followers/trajectory_follower.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/followers/pure_pursuit_follower.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/drives/mecanum_drive.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/driver/heading_hold.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/src/driver/sticks.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/pros/navigator.cpp \
-	$(GATR2_LIB_ROOT)/naviGATR/pros/drives/mecanum_drive.cpp
-
-GATR2_LIB_INC_navigatr := \
-	$(GATR2_LIB_ROOT)/naviGATR/include \
 	$(GATR2_LIB_ROOT)/gatr2/include
 
 GATR2_LIB_SRC := $(foreach lib,$(GATR2_LIBS),$(GATR2_LIB_SRC_$(lib)))

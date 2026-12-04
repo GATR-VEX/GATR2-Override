@@ -33,7 +33,7 @@ receiver works. On Linux and macOS leave out `-G "MinGW Makefiles"`.
 
 ### 2. Add it to the PROS project
 
-In the season project's `Makefile`, above the "Nothing below this line" block:
+In the PROS project's `Makefile`, above the "Nothing below this line" block:
 
 ```make
 GATR2_LIB_ROOT ?= ../lib
@@ -48,7 +48,7 @@ include $(GATR2_LIB_ROOT)/lib.mk
 include $(GATR2_LIB_ROOT)/lib.mk
 ```
 
-`2026-27/Makefile` already has both. `GATR2_LIB_ROOT` is `lib/` relative to the
+`brain/Makefile` already has both. `GATR2_LIB_ROOT` is `lib/` relative to the
 project folder, with no drive letter.
 
 ### 3. Use it in the program

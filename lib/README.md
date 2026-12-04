@@ -1,22 +1,21 @@
 # lib
 
-Robot code reused across seasons. The control board link is in
-GATR2-Electronics.
+Robot code reused across seasons; next season's repo starts with a copy of
+this folder. The control board link is in GATR2-Electronics.
 
 | Library | What |
 |---|---|
 | [locaGATR](locaGATR/README.md) | Robot pose: `getPose()`, `getX()` and so on |
-| [naviGATR](naviGATR/README.md) | Autonomous routes: lines, Bezier curves, turns, actions |
 | [spectaGATR](spectaGATR/README.md) | Live viewer: pose, size and path in a browser on the laptop |
-| [gatr2/robot.h](gatr2/include/gatr2/robot.h) | The robot: ports, tracking wheels, drive. Shared by locaGATR and naviGATR |
+| [gatr2/robot.h](gatr2/include/gatr2/robot.h) | The robot: ports, tracking wheels, drive. Used by locaGATR |
 
-## In a season project
+## In the PROS project
 
 [lib.mk](lib.mk), in the project `Makefile`:
 
 ```make
 GATR2_LIB_ROOT ?= ../lib
-GATR2_LIBS := spectagatr locagatr navigatr
+GATR2_LIBS := spectagatr locagatr
 
 # at the bottom, on both sides of common.mk
 include $(GATR2_LIB_ROOT)/lib.mk

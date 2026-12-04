@@ -1,7 +1,7 @@
 {
     "py/object": "pros.conductor.project.Project",
     "py/state": {
-        "project_name": "2026-27",
+        "project_name": "GATR2-Override",
         "target": "v5",
         "templates": {
             "kernel": {

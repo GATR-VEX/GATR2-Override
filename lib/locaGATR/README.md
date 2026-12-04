@@ -12,7 +12,7 @@ Needs GATR2-Electronics next to this repo for the control board link
 
 ## Setup
 
-1. Season `Makefile`:
+1. The PROS project `Makefile` (`brain/Makefile`):
 
    ```make
    GATR2_LIBS := spectagatr locagatr
@@ -184,6 +184,6 @@ ctest --test-dir build-locagatr --output-on-failure
 
 ## Status
 
-56 host tests, builds with PROS 4.2.2. Runs on the 2026-27 robot; the log is
+56 host tests, builds with PROS 4.2.2. Runs on the Override robot; the log is
 not yet run on a Brain. Motor counts per
 turn (1800, 900, 300 by cartridge) are from the PROS docs, unchecked.

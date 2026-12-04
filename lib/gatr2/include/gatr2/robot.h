@@ -1,5 +1,5 @@
 // robot.h
-// Ports and geometry of the robot, shared by locaGATR and naviGATR. Inches.
+// Ports and geometry of the robot, used by locaGATR. Inches.
 
 #pragma once
 #include <cstdint>

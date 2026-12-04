@@ -23,7 +23,7 @@ CXX_STANDARD:=gnu++20
 
 # Libraries from ../lib (lib/lib.mk).
 GATR2_LIB_ROOT ?= ../lib
-GATR2_LIBS := spectagatr locagatr navigatr
+GATR2_LIBS := spectagatr locagatr
 
 # GATR2 board libraries, compiled in place from the GATR2-Electronics checkout
 # next to this repository by its brain/gatr2_brain.mk.
@@ -60,7 +60,7 @@ TEMPLATE_FILES=$(INCDIR)/$(LIBNAME)/*.h $(INCDIR)/$(LIBNAME)/*.hpp
 #   pros c apply kernel@4.2.2 --force-apply --no-download
 #   git checkout -- .gitignore      (the CLI replaces it with the template copy)
 ifneq ($(words $(wildcard $(FWDIR)/libpros.a $(INCDIR)/pros/rtos.hpp)),2)
-$(error PROS kernel files missing. In 2026-27 run: pros c apply kernel@4.2.2 --force-apply --no-download then git checkout -- .gitignore)
+$(error PROS kernel files missing. In brain/ run: pros c apply kernel@4.2.2 --force-apply --no-download then git checkout -- .gitignore)
 endif
 
 ifeq ($(wildcard $(GATR2_ROOT)/brain/gatr2_brain.mk),)

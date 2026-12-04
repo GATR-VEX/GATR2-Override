@@ -7,12 +7,11 @@
       "cppStandard": "gnu++20",
       "intelliSenseMode": "gcc-arm",
       "includePath": [
-        "${workspaceFolder}/2026-27/include",
+        "${workspaceFolder}/brain/include",
         "${workspaceFolder}/lib/spectaGATR/brain/include",
         "${workspaceFolder}/lib/spectaGATR/protocol/include",
         "${workspaceFolder}/lib/gatr2/include",
         "${workspaceFolder}/lib/locaGATR/include",
-        "${workspaceFolder}/lib/naviGATR/include",
         "${workspaceFolder}/../GATR2-Electronics/brain/locaGATR/include",
         "${workspaceFolder}/../GATR2-Electronics/pico/locaGATR/include"
       ],

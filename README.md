@@ -1,26 +1,27 @@
 # GATR2-Override
 
-The programs that run on the robot.
+The robot program for the Override season.
 
 | Folder | What |
 |---|---|
-| [lib/](lib/README.md) | Code reused across seasons: [locaGATR](lib/locaGATR/README.md) (pose), [naviGATR](lib/naviGATR/README.md) (routes), [spectaGATR](lib/spectaGATR/README.md) (live viewer) |
-| `2026-27/` | This season's PROS project |
+| [brain/](brain/) | The PROS project: the program that runs on the V5 Brain |
+| [lib/](lib/README.md) | Libraries: [locaGATR](lib/locaGATR/README.md) (pose), [spectaGATR](lib/spectaGATR/README.md) (live viewer) |
 | [docs/](docs/field-frame.md) | Field frame: where x, y and heading point, on red and on blue |
 
-Each season gets its own PROS project folder.
+`lib/` is the part reused across seasons: next season's repo starts with a
+copy of it.
 
 ## Libraries
 
-A season `Makefile` builds two sets in place:
+`brain/Makefile` builds two sets in place:
 
-- `lib/` through [lib/lib.mk](lib/README.md): `GATR2_LIBS := spectagatr locagatr navigatr`
+- `lib/` through [lib/lib.mk](lib/README.md): `GATR2_LIBS := spectagatr locagatr`
 - GATR2-Electronics, cloned next to this repo, through `brain/gatr2_brain.mk`:
   `GATR2_BRAIN_LIBS := locagatr`
 
 ```
 C:\GATR2-Electronics
-C:\GATR2-Override\2026-27
+C:\GATR2-Override\brain
 ```
 
 Use relative paths; drive letters break the toolchain include flags.
@@ -28,7 +29,7 @@ Use relative paths; drive letters break the toolchain include flags.
 ## Build
 
 The PROS kernel files (`firmware/`, `include/pros/`) are not in git. After a
-fresh clone, in the season folder:
+fresh clone, in `brain/`:
 
 ```
 pros c apply kernel@4.2.2 --force-apply --no-download

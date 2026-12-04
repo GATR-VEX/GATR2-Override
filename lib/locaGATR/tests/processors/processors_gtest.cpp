@@ -164,7 +164,7 @@ TEST(ImuProcessor, PassesYawPitchRoll) {
 // 4 in wheels, direct drive: 4 pi in per 360 motor degrees.
 constexpr double kDegreesPerInch = 360.0 / (4.0 * kPi);
 
-// The mecanum drive in 2026-27: two motors per corner, some reversed.
+// The mecanum drive on the GATR2 Override robot: two motors per corner, some reversed.
 Config mecanum() {
     Config c;
     c.robot.drive.front_left  = {-1, 2};
