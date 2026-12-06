@@ -12,10 +12,8 @@
 // What runs in each: Config.
 
 #pragma once
-#include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <vector>
 
 #include "locagatr/config.h"
 #include "locagatr/estimators/estimator.h"
@@ -38,7 +36,8 @@ class Pipeline {
     Pipeline(const Pipeline&)            = delete;
     Pipeline& operator=(const Pipeline&) = delete;
 
-    // False if any implementation failed to begin; the rest still run.
+    // Begins everything in Config, in order. False at the first that fails:
+    // then do not tick.
     bool begin();
 
     Tick tick(uint64_t now_us);
@@ -46,12 +45,9 @@ class Pipeline {
     void setPose(const Pose& pose);
 
   private:
-    Config                     config_;
-    std::vector<Source*>       sources_;
-    std::vector<Processor*>    processors_;
-    Pose                       held_; // the pose with no estimator
-    Estimator*                 estimator_ = nullptr;
-    std::optional<uint64_t>    previous_us_;
+    Config                  config_;
+    Pose                    held_; // the pose with no estimator
+    std::optional<uint64_t> previous_us_;
 };
 
 } // namespace locagatr

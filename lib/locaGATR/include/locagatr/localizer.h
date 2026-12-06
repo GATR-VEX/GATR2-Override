@@ -33,7 +33,7 @@ class Localizer {
     Localizer& operator=(const Localizer&) = delete;
 
     // From initialize(). Blocks while the IMU calibrates. False if anything
-    // failed to begin; the rest still run.
+    // failed to begin; then nothing runs.
     bool start();
 
     Pose   getPose() const;
@@ -70,7 +70,6 @@ class Localizer {
     // Set once, by start() in initialize(), before anything else runs.
     bool                    started_      = false;
     bool                    task_running_ = false;
-    bool                    start_ok_     = false;
 };
 
 } // namespace locagatr

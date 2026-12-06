@@ -130,6 +130,7 @@ ticks       412, 0 overruns
 
 | Fault | Result |
 |---|---|
+| Anything fails to begin | `start()` returns false, nothing runs. `begin()` stops at the first failure |
 | Board frames lost | Nothing lost, caught up on the next frame; counted in `dropped` |
 | Board port fails to open | Retried about every 0.5 s; status says `port not open` |
 | Board restarts | Totals carry on; motion during the restart is lost |

@@ -20,7 +20,7 @@ void initialize() {
 
     message(0, "IMU ready");
     if (!started) {
-        message(6, "localizer: a stage failed, see terminal");
+        message(6, "localizer did not start, see terminal");
     }
 }
 

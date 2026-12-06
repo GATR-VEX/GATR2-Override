@@ -22,15 +22,16 @@ Localizer::Localizer(const Config& config) : config_(config), pipeline_(config) 
 
 bool Localizer::start() {
     if (started_) {
-        return start_ok_;
+        return task_running_;
     }
     started_ = true;
 
-    const bool begun = pipeline_.begin(); // sets the start pose too
-    task_running_    = pros::c::task_create(&Localizer::taskEntry, this, TASK_PRIORITY_DEFAULT + 1,
-                                            TASK_STACK_DEPTH_DEFAULT, kTaskName) != nullptr;
-    start_ok_        = begun && task_running_;
-    return start_ok_;
+    if (!pipeline_.begin()) { // sets the start pose too
+        return false;
+    }
+    task_running_ = pros::c::task_create(&Localizer::taskEntry, this, TASK_PRIORITY_DEFAULT + 1,
+                                         TASK_STACK_DEPTH_DEFAULT, kTaskName) != nullptr;
+    return task_running_;
 }
 
 Localizer::Snapshot Localizer::snapshot() const {

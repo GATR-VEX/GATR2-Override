@@ -51,7 +51,7 @@ class Source {
   public:
     virtual ~Source() = default;
     virtual const char* name() const = 0;
-    // From Localizer::start(). False: left out.
+    // From Localizer::start(). False: start() fails and nothing runs.
     virtual bool begin() { return true; }
     virtual void read(SensorMap& sensors) = 0;
 };

@@ -87,25 +87,24 @@ TEST(Pipeline, AcquisitionThenProcessingThenEstimation) {
     EXPECT_DOUBLE_EQ(t.estimate.pose.x, 42); // the estimator sees what processing made
 }
 
-TEST(Pipeline, SourceThatFailsToBeginIsLeftOut) {
+TEST(Pipeline, BeginStopsAtTheFirstFailure) {
     Log           log;
-    FakeSource    good(log, "good");
     FakeSource    bad(log, "bad", false);
+    FakeSource    good(log, "good");
     FakeEstimator estimator(log);
     Config        c;
     c.sources   = {&bad, &good};
     c.estimator = &estimator;
     Pipeline pipeline(c);
     EXPECT_FALSE(pipeline.begin());
-    pipeline.tick(0);
-    EXPECT_EQ(log, (Log{"read good", "estimate"}));
+    EXPECT_FALSE(good.began);
 }
 
-TEST(Pipeline, NoEstimatorFailsBeginAndHoldsTheStartPose) {
+TEST(Pipeline, NoEstimatorHoldsTheStartPose) {
     Config c;
     c.start_pose.x = 5;
     Pipeline pipeline(c);
-    EXPECT_FALSE(pipeline.begin());
+    EXPECT_TRUE(pipeline.begin());
     EXPECT_DOUBLE_EQ(pipeline.tick(0).estimate.pose.x, 5);
     Pose p;
     p.x = 9;

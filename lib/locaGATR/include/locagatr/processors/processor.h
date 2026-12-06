@@ -65,7 +65,7 @@ class Processor {
   public:
     virtual ~Processor() = default;
     virtual const char* name() const = 0;
-    // False: left out.
+    // False: start() fails and nothing runs.
     virtual bool begin() { return true; }
     // Earlier processors have already added theirs.
     virtual void process(const SensorMap& sensors, MotionMap& motion) = 0;
