@@ -27,9 +27,9 @@ double countsPerTurn(pros::motor_gearset_e_t gearing) {
 
 } // namespace
 
-bool MotorEncoderSource::begin(const Config& config) {
+bool MotorEncoderSource::begin() {
     ports_.clear();
-    const DriveMotors& d = config.robot.drive;
+    const DriveMotors& d = config_.drive;
     for (const std::vector<int8_t>* corner : {&d.front_left, &d.front_right, &d.back_left, &d.back_right}) {
         for (const int8_t signed_port : *corner) {
             const auto port = static_cast<uint8_t>(std::abs(signed_port));

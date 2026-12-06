@@ -23,14 +23,21 @@ class ControlBoardSource : public Source {
   public:
     static constexpr uint32_t kRetryReads = 50; // about 0.5 s at 100 Hz
 
-    ControlBoardSource() : decoders_{&encoder_counts_} {}
-    explicit ControlBoardSource(std::vector<const RecordDecoder*> decoders)
-        : decoders_(std::move(decoders)) {}
+    struct Config {
+        uint8_t  port     = 0;      // Smart Port wired to the board, 1..21
+        int32_t  baud     = 921600; // same as the board firmware
+        uint32_t stale_us = 20000;  // no frame for this long: not fresh
+    };
+
+    explicit ControlBoardSource(const Config& config)
+        : config_(config), decoders_{&encoder_counts_} {}
+    ControlBoardSource(const Config& config, std::vector<const RecordDecoder*> decoders)
+        : config_(config), decoders_(std::move(decoders)) {}
     ControlBoardSource(const ControlBoardSource&)            = delete;
     ControlBoardSource& operator=(const ControlBoardSource&) = delete;
 
     const char* name() const override { return "control board"; }
-    bool        begin(const Config& config) override;
+    bool        begin() override;
     void        read(SensorMap& sensors) override;
 
     // Part of read(), for tests.
@@ -42,12 +49,11 @@ class ControlBoardSource : public Source {
   private:
     bool open();
 
+    Config                                config_;
     EncoderCountDecoder                   encoder_counts_;
     std::vector<const RecordDecoder*>     decoders_;
     std::array<const RecordDecoder*, 256> by_type_{};
     std::optional<Link>                   link_;
-    uint8_t                               port_      = 0;
-    int32_t                               baud_      = 0;
     Timing                                timing_;
     uint32_t                              retry_in_  = 0; // reads until the next open
     uint32_t                              unhandled_ = 0;

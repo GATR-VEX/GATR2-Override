@@ -14,17 +14,16 @@ constexpr double kPi = 3.14159265358979323846;
 
 } // namespace
 
-bool DriveMotorProcessor::begin(const Config& config) {
-    const DriveMotors& d = config.robot.drive;
+bool DriveMotorProcessor::begin() {
+    const DriveMotors& d = config_.drive;
     corners_             = {d.front_left, d.front_right, d.back_left, d.back_right};
-    mecanum_             = d.mecanum;
     for (const std::vector<int8_t>& corner : corners_) {
         for (const int8_t port : corner) {
             if (std::abs(port) < 1 || std::abs(port) > 21) {
                 return false;
             }
         }
-        if (mecanum_ && corner.empty()) {
+        if (d.mecanum && corner.empty()) {
             return false;
         }
     }
@@ -60,7 +59,7 @@ void DriveMotorProcessor::process(const SensorMap& sensors, MotionMap& motion) {
         return;
     }
     m->forward = (side(kFrontLeft, kBackLeft) + side(kFrontRight, kBackRight)) / 2.0;
-    if (mecanum_) {
+    if (config_.drive.mecanum) {
         m->lateral =
             (-wheel[kFrontLeft] + wheel[kFrontRight] + wheel[kBackLeft] - wheel[kBackRight]) / 4.0;
     }

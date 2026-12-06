@@ -7,7 +7,6 @@
 #include <cstring>
 #include <optional>
 
-#include "locagatr/config.h"
 #include "locagatr/sources/source.h"
 
 namespace locagatr
@@ -57,7 +56,7 @@ class Processor {
     virtual ~Processor() = default;
     virtual const char* name() const = 0;
     // False: left out.
-    virtual bool begin(const Config&) { return true; }
+    virtual bool begin() { return true; }
     // Earlier processors have already added theirs.
     virtual void process(const SensorMap& sensors, MotionMap& motion) = 0;
 };

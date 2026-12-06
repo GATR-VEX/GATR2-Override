@@ -2,7 +2,6 @@
 // Stage 3, estimation: Estimator -> Estimate, the published pose. Portable.
 
 #pragma once
-#include "locagatr/config.h"
 #include "locagatr/processors/processor.h"
 #include "locagatr/sources/source.h"
 #include "locagatr/types.h"
@@ -22,7 +21,7 @@ class Estimator {
   public:
     virtual ~Estimator() = default;
     virtual const char* name() const = 0;
-    virtual bool        begin(const Config&) { return true; }
+    virtual bool        begin() { return true; }
     virtual Estimate    update(const MotionMap& motion, const SensorMap& sensors) = 0;
     virtual void        setPose(const Pose& pose) = 0;
 };

@@ -3,8 +3,6 @@
 
 #include "locagatr/pipeline.h"
 
-#include "locagatr/estimators/odometry_estimator.h"
-
 namespace locagatr
 {
 
@@ -22,8 +20,12 @@ Tick Pipeline::tick(uint64_t now_us) {
     for (Processor* processor : processors_) {
         processor->process(t.sensors, t.motion);
     }
-    // 3. Estimation.
-    t.estimate = estimator_->update(t.motion, t.sensors);
+    // 3. Estimation. None: the pose holds.
+    if (estimator_ != nullptr) {
+        t.estimate = estimator_->update(t.motion, t.sensors);
+    } else {
+        t.estimate.pose = held_;
+    }
     return t;
 }
 
@@ -32,8 +34,8 @@ namespace
 
 // Begins the enabled entries of one list. Bit i of running: entry i runs.
 template <typename T>
-bool beginAll(const std::vector<Enabled<T>>& list, std::size_t max, const Config& config,
-              std::vector<T*>& out, uint32_t& running) {
+bool beginAll(const std::vector<Enabled<T>>& list, std::size_t max, std::vector<T*>& out,
+              uint32_t& running) {
     bool ok = list.size() <= max;
     out.clear();
     running = 0;
@@ -42,7 +44,7 @@ bool beginAll(const std::vector<Enabled<T>>& list, std::size_t max, const Config
         if (!entry.enabled || entry.implementation == nullptr) {
             continue;
         }
-        if (entry.implementation->begin(config)) {
+        if (entry.implementation->begin()) {
             out.push_back(entry.implementation);
             running |= 1u << i;
         } else {
@@ -59,16 +61,11 @@ Pipeline::Pipeline(const Config& config) : config_(config) {}
 Pipeline::~Pipeline() = default;
 
 bool Pipeline::begin() {
-    bool ok = beginAll(config_.sources, kMaxSources, config_, sources_, sources_running_);
-    ok = beginAll(config_.processors, kMaxProcessors, config_, processors_, processors_running_) &&
-         ok;
+    bool ok = beginAll(config_.sources, kMaxSources, sources_, sources_running_);
+    ok      = beginAll(config_.processors, kMaxProcessors, processors_, processors_running_) && ok;
 
-    estimator_ = config_.estimator;
-    if (estimator_ == nullptr) {
-        own_estimator_ = std::make_unique<OdometryEstimator>();
-        estimator_     = own_estimator_.get();
-    }
-    estimator_running_ = estimator_->begin(config_);
+    estimator_         = config_.estimator;
+    estimator_running_ = estimator_ != nullptr && estimator_->begin();
     ok                 = estimator_running_ && ok;
 
     setPose(config_.start_pose);
@@ -76,6 +73,7 @@ bool Pipeline::begin() {
 }
 
 void Pipeline::setPose(const Pose& pose) {
+    held_ = pose;
     if (estimator_ != nullptr) {
         estimator_->setPose(pose);
     }

@@ -14,7 +14,6 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <vector>
 
@@ -58,7 +57,7 @@ class Pipeline {
     Config                     config_;
     std::vector<Source*>       sources_;
     std::vector<Processor*>    processors_;
-    std::unique_ptr<Estimator> own_estimator_;
+    Pose                       held_; // the pose with no estimator
     Estimator*                 estimator_          = nullptr;
     uint32_t                   sources_running_    = 0;
     uint32_t                   processors_running_ = 0;

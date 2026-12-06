@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <vector>
 
 #include "locagatr/processors/drive_motor_processor.h"
 #include "locagatr/processors/imu_processor.h"
@@ -22,29 +23,26 @@ constexpr double kInchesPerCount = 2.0 * kPi / 4000.0;
 
 TrackingWheel wheel(const char* name, uint8_t port, Axis axis, double offset) {
     TrackingWheel w;
-    w.name   = name;
-    w.port   = port;
-    w.axis   = axis;
-    w.offset = offset;
+    w.name           = name;
+    w.port           = port;
+    w.axis           = axis;
+    w.counts_per_rev = 4000;
+    w.diameter       = 2.0;
+    w.offset         = offset;
     return w;
 }
 
-Config wheels() {
-    Config c;
-    c.robot.tracking_wheels = {
-        wheel("left", 0, Axis::kForward, 3.0),
-        wheel("right", 2, Axis::kForward, -3.0),
-        wheel("back", 1, Axis::kSideways, -2.0),
-    };
-    c.robot.wheel_pair = {"left", "right"};
-    return c;
-}
+TrackingWheel left() { return wheel("left", 0, Axis::kForward, 3.0); }
+TrackingWheel right() { return wheel("right", 2, Axis::kForward, -3.0); }
+TrackingWheel back() { return wheel("back", 1, Axis::kSideways, -2.0); }
+
+std::vector<TrackingWheel> wheels() { return {left(), right(), back()}; }
 
 // --- Tracking wheels ---
 
 TEST(TrackingWheelProcessor, CountsToInchesByAxis) {
-    TrackingWheelProcessor p;
-    ASSERT_TRUE(p.begin(wheels()));
+    TrackingWheelProcessor p({.wheels = wheels()});
+    ASSERT_TRUE(p.begin());
     SensorMap s;
     s.encoder_counts[0] = 4000;
     s.encoder_counts[1] = -2000;
@@ -59,10 +57,10 @@ TEST(TrackingWheelProcessor, CountsToInchesByAxis) {
 }
 
 TEST(TrackingWheelProcessor, ReversedWheel) {
-    Config c                             = wheels();
-    c.robot.tracking_wheels[0].direction = -1;
-    TrackingWheelProcessor p;
-    ASSERT_TRUE(p.begin(c));
+    TrackingWheel reversed = left();
+    reversed.direction     = -1;
+    TrackingWheelProcessor p({.wheels = {reversed}});
+    ASSERT_TRUE(p.begin());
     SensorMap s;
     s.encoder_counts[0] = 4000;
     MotionMap m;
@@ -71,8 +69,8 @@ TEST(TrackingWheelProcessor, ReversedWheel) {
 }
 
 TEST(TrackingWheelProcessor, TotalCarriesOnAcrossABoardRestart) {
-    TrackingWheelProcessor p;
-    ASSERT_TRUE(p.begin(wheels()));
+    TrackingWheelProcessor p({.wheels = wheels()});
+    ASSERT_TRUE(p.begin());
     SensorMap s;
     s.encoder_counts[0] = 1000;
     MotionMap m1;
@@ -91,21 +89,28 @@ TEST(TrackingWheelProcessor, TotalCarriesOnAcrossABoardRestart) {
     EXPECT_NEAR(*m3.find("left")->forward, 1500 * kInchesPerCount, 1e-9);
 }
 
-TEST(TrackingWheelProcessor, NeedsNamedWheelsOnBoardPorts) {
-    TrackingWheelProcessor p;
-    EXPECT_FALSE(p.begin(Config{}));
-    Config c                        = wheels();
-    c.robot.tracking_wheels[1].name = "";
-    EXPECT_FALSE(p.begin(c));
+TEST(TrackingWheelProcessor, NeedsNamedMeasuredWheelsOnBoardPorts) {
+    TrackingWheelProcessor none(TrackingWheelProcessor::Config{});
+    EXPECT_FALSE(none.begin());
+
+    std::vector<TrackingWheel> unnamed = wheels();
+    unnamed[1].name                    = "";
+    TrackingWheelProcessor p_unnamed({.wheels = unnamed});
+    EXPECT_FALSE(p_unnamed.begin());
+
+    std::vector<TrackingWheel> no_diameter = wheels();
+    no_diameter[0].diameter                = 0;
+    TrackingWheelProcessor p_no_diameter({.wheels = no_diameter});
+    EXPECT_FALSE(p_no_diameter.begin());
 }
 
 // --- Wheel pair ---
 
 TEST(WheelPairProcessor, YawFromTheDifference) {
-    TrackingWheelProcessor wheels_p;
-    WheelPairProcessor     pair;
-    ASSERT_TRUE(wheels_p.begin(wheels()));
-    ASSERT_TRUE(pair.begin(wheels()));
+    TrackingWheelProcessor wheels_p({.wheels = wheels()});
+    WheelPairProcessor     pair({.left = left(), .right = right()});
+    ASSERT_TRUE(wheels_p.begin());
+    ASSERT_TRUE(pair.begin());
 
     // 90 deg counterclockwise in place: left (3 in left) rolls back 3 * pi/2,
     // right forward as much.
@@ -121,8 +126,8 @@ TEST(WheelPairProcessor, YawFromTheDifference) {
 }
 
 TEST(WheelPairProcessor, NothingWithoutBothWheels) {
-    WheelPairProcessor pair;
-    ASSERT_TRUE(pair.begin(wheels()));
+    WheelPairProcessor pair({.left = left(), .right = right()});
+    ASSERT_TRUE(pair.begin());
     MotionMap m;
     m.add("left")->forward = 1.0;
     pair.process(SensorMap{}, m);
@@ -130,20 +135,21 @@ TEST(WheelPairProcessor, NothingWithoutBothWheels) {
 }
 
 TEST(WheelPairProcessor, NeedsTwoForwardWheelsApart) {
-    WheelPairProcessor pair;
-    Config             c = wheels();
-    c.robot.wheel_pair   = {"left", "back"}; // back is sideways
-    EXPECT_FALSE(pair.begin(c));
-    c.robot.wheel_pair = {"left", "missing"};
-    EXPECT_FALSE(pair.begin(c));
+    WheelPairProcessor sideways({.left = left(), .right = back()});
+    EXPECT_FALSE(sideways.begin());
+    WheelPairProcessor unnamed({.left = left(), .right = TrackingWheel{}});
+    EXPECT_FALSE(unnamed.begin());
+    WheelPairProcessor same_offset({.left = left(), .right = left()});
+    EXPECT_FALSE(same_offset.begin());
 }
 
 // --- IMU ---
 
-TEST(ImuProcessor, PassesYawPitchRoll) {
-    ImuProcessor p;
-    SensorMap    s;
-    MotionMap    none;
+TEST(ImuProcessor, PassesYawPitchRollUnderItsName) {
+    ImuProcessor p({.name = "VEX_IMU"});
+    ASSERT_TRUE(p.begin());
+    SensorMap s;
+    MotionMap none;
     p.process(s, none);
     EXPECT_EQ(none.count, 0u);
 
@@ -154,9 +160,14 @@ TEST(ImuProcessor, PassesYawPitchRoll) {
     s.imu        = imu;
     MotionMap m;
     p.process(s, m);
-    EXPECT_DOUBLE_EQ(*m.find("IMU")->yaw, 370);
-    EXPECT_DOUBLE_EQ(*m.find("IMU")->pitch, 2);
-    EXPECT_DOUBLE_EQ(*m.find("IMU")->roll, -1);
+    EXPECT_DOUBLE_EQ(*m.find("VEX_IMU")->yaw, 370);
+    EXPECT_DOUBLE_EQ(*m.find("VEX_IMU")->pitch, 2);
+    EXPECT_DOUBLE_EQ(*m.find("VEX_IMU")->roll, -1);
+}
+
+TEST(ImuProcessor, NeedsAName) {
+    ImuProcessor p(ImuProcessor::Config{});
+    EXPECT_FALSE(p.begin());
 }
 
 // --- Drive motors ---
@@ -165,21 +176,22 @@ TEST(ImuProcessor, PassesYawPitchRoll) {
 constexpr double kDegreesPerInch = 360.0 / (4.0 * kPi);
 
 // The mecanum drive on the GATR2 Override robot: two motors per corner, some reversed.
-Config mecanum() {
-    Config c;
-    c.robot.drive.front_left  = {-1, 2};
-    c.robot.drive.front_right = {5, -6};
-    c.robot.drive.back_left   = {3, -4};
-    c.robot.drive.back_right  = {-7, 8};
-    c.robot.drive.mecanum     = true;
-    return c;
+DriveMotors mecanum() {
+    DriveMotors d;
+    d.front_left     = {-1, 2};
+    d.front_right    = {5, -6};
+    d.back_left      = {3, -4};
+    d.back_right     = {-7, 8};
+    d.wheel_diameter = 4.0;
+    d.mecanum        = true;
+    return d;
 }
 
 // Wheel travel per corner, in, into motor degrees as the encoders report them.
 SensorMap drive(double fl, double fr, double bl, double br) {
     SensorMap  s;
     const auto put = [&](int8_t port, double inches) {
-        const double degrees                      = inches * kDegreesPerInch;
+        const double degrees              = inches * kDegreesPerInch;
         s.motor_positions[std::abs(port)] = port < 0 ? -degrees : degrees;
     };
     put(-1, fl), put(2, fl), put(5, fr), put(-6, fr);
@@ -188,8 +200,8 @@ SensorMap drive(double fl, double fr, double bl, double br) {
 }
 
 TEST(DriveMotorProcessor, Forward) {
-    DriveMotorProcessor p;
-    ASSERT_TRUE(p.begin(mecanum()));
+    DriveMotorProcessor p({.drive = mecanum()});
+    ASSERT_TRUE(p.begin());
     MotionMap m;
     p.process(drive(12, 12, 12, 12), m);
     EXPECT_NEAR(*m.find("drive")->forward, 12, 1e-9);
@@ -197,8 +209,8 @@ TEST(DriveMotorProcessor, Forward) {
 }
 
 TEST(DriveMotorProcessor, MecanumStrafeLeft) {
-    DriveMotorProcessor p;
-    ASSERT_TRUE(p.begin(mecanum()));
+    DriveMotorProcessor p({.drive = mecanum()});
+    ASSERT_TRUE(p.begin());
     MotionMap m;
     p.process(drive(-5, 5, 5, -5), m);
     EXPECT_NEAR(*m.find("drive")->forward, 0, 1e-9);
@@ -206,8 +218,8 @@ TEST(DriveMotorProcessor, MecanumStrafeLeft) {
 }
 
 TEST(DriveMotorProcessor, TurnInPlaceCancels) {
-    DriveMotorProcessor p;
-    ASSERT_TRUE(p.begin(mecanum()));
+    DriveMotorProcessor p({.drive = mecanum()});
+    ASSERT_TRUE(p.begin());
     MotionMap m;
     p.process(drive(-8, 8, -8, 8), m);
     EXPECT_NEAR(*m.find("drive")->forward, 0, 1e-9);
@@ -215,12 +227,13 @@ TEST(DriveMotorProcessor, TurnInPlaceCancels) {
 }
 
 TEST(DriveMotorProcessor, TankWithGearRatio) {
-    Config c;
-    c.robot.drive.front_left  = {1, 2};
-    c.robot.drive.front_right = {-3, -4};
-    c.robot.drive.gear_ratio  = 0.5; // wheel turns per motor turn
-    DriveMotorProcessor p;
-    ASSERT_TRUE(p.begin(c));
+    DriveMotors tank;
+    tank.front_left     = {1, 2};
+    tank.front_right    = {-3, -4};
+    tank.gear_ratio     = 0.5; // wheel turns per motor turn
+    tank.wheel_diameter = 4.0;
+    DriveMotorProcessor p({.drive = tank});
+    ASSERT_TRUE(p.begin());
     SensorMap s;
     s.motor_positions[1] = s.motor_positions[2] = 360;
     s.motor_positions[3] = s.motor_positions[4] = -360; // reversed motors
@@ -231,8 +244,8 @@ TEST(DriveMotorProcessor, TankWithGearRatio) {
 }
 
 TEST(DriveMotorProcessor, MissingMotorGivesNothing) {
-    DriveMotorProcessor p;
-    ASSERT_TRUE(p.begin(mecanum()));
+    DriveMotorProcessor p({.drive = mecanum()});
+    ASSERT_TRUE(p.begin());
     SensorMap s = drive(1, 1, 1, 1);
     s.motor_positions[8].reset();
     MotionMap m;
@@ -240,14 +253,22 @@ TEST(DriveMotorProcessor, MissingMotorGivesNothing) {
     EXPECT_EQ(m.find("drive"), nullptr);
 }
 
-TEST(DriveMotorProcessor, NeedsBothSidesAndAllCornersForMecanum) {
-    DriveMotorProcessor p;
-    Config              one_side;
-    one_side.robot.drive.front_left = {1};
-    EXPECT_FALSE(p.begin(one_side));
-    Config missing_corner = mecanum();
-    missing_corner.robot.drive.back_right.clear();
-    EXPECT_FALSE(p.begin(missing_corner));
+TEST(DriveMotorProcessor, NeedsBothSidesAllMecanumCornersAndAWheel) {
+    DriveMotors one_side;
+    one_side.front_left     = {1};
+    one_side.wheel_diameter = 4.0;
+    DriveMotorProcessor p_one_side({.drive = one_side});
+    EXPECT_FALSE(p_one_side.begin());
+
+    DriveMotors missing_corner = mecanum();
+    missing_corner.back_right.clear();
+    DriveMotorProcessor p_missing_corner({.drive = missing_corner});
+    EXPECT_FALSE(p_missing_corner.begin());
+
+    DriveMotors no_wheel    = mecanum();
+    no_wheel.wheel_diameter = 0;
+    DriveMotorProcessor p_no_wheel({.drive = no_wheel});
+    EXPECT_FALSE(p_no_wheel.begin());
 }
 
 } // namespace

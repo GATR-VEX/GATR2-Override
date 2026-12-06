@@ -26,7 +26,7 @@ The Override field is 140.4 in inside, in 23.4 in tiles. A red pose
 the same spot on the field.
 
 The robot's own frame is +x forward, +y left. Its origin is the point the
-pose tracks, the one the tracking wheel offsets in `robot.cpp` are measured
+pose tracks, the one the tracking wheel offsets in `localization.cpp` are measured
 from.
 
 spectaGATR draws its field files in the red frame, so on blue it shows the

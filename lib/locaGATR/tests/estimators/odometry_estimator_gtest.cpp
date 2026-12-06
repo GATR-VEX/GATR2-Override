@@ -18,9 +18,11 @@ constexpr double kPi = 3.14159265358979323846;
 
 struct Robot {
     double left = 0, right = 0, back = 0; // in rolled
-    double yaw   = 0;                      // deg
-    bool   imu   = true;
-    bool   has_back = true;
+    double yaw        = 0;                 // deg
+    double wheel_yaw  = 100;               // deg, its own baseline
+    bool   imu        = true;
+    bool   has_back   = true;
+    bool   wheel_pair = false;
 
     MotionMap motion() const {
         MotionMap m;
@@ -36,10 +38,13 @@ struct Robot {
             b->offset      = 2.0;
         }
         if (imu) {
-            Measurement* i = m.add("IMU");
+            Measurement* i = m.add("VEX_IMU");
             i->yaw         = yaw;
             i->pitch       = 1.5;
             i->roll        = -0.5;
+        }
+        if (wheel_pair) {
+            m.add("wheel pair")->yaw = wheel_yaw;
         }
         return m;
     }
@@ -51,28 +56,51 @@ struct Robot {
         right += forward + 3.0 * turn;
         back += lateral + 2.0 * turn;
         yaw += turn_deg;
+        wheel_yaw += turn_deg;
     }
 };
 
-Config chosen(std::vector<const char*> forward) {
-    Config c;
-    c.odometry.forward  = std::move(forward);
-    c.odometry.lateral  = "back";
-    c.odometry.yaw      = "IMU";
-    c.odometry.attitude = "IMU";
-    return c;
+using Weighted = OdometryEstimator::Weighted;
+
+OdometryEstimator::Config chosen(std::vector<Weighted> forward) {
+    return {
+        .forward = std::move(forward),
+        .lateral = {"back"},
+        .heading = {"VEX_IMU"},
+        .pitch   = {"VEX_IMU"},
+        .roll    = {"VEX_IMU"},
+    };
 }
 
 struct Started {
     OdometryEstimator estimator;
-    explicit Started(std::vector<const char*> forward = {"left"}) {
-        EXPECT_TRUE(estimator.begin(chosen(std::move(forward))));
+    explicit Started(std::vector<Weighted> forward = {"left"})
+        : estimator(chosen(std::move(forward))) {
+        EXPECT_TRUE(estimator.begin());
+    }
+    explicit Started(const OdometryEstimator::Config& config) : estimator(config) {
+        EXPECT_TRUE(estimator.begin());
     }
 };
 
 TEST(OdometryEstimator, NeedsSomethingChosen) {
-    OdometryEstimator e;
-    EXPECT_FALSE(e.begin(Config{}));
+    OdometryEstimator e(OdometryEstimator::Config{});
+    EXPECT_FALSE(e.begin());
+}
+
+TEST(OdometryEstimator, WeightsAreAllGivenAboveZeroAndSumToOne) {
+    OdometryEstimator thirds(chosen({{"left", 0.1}, {"right", 0.2}, {"back", 0.7}}));
+    EXPECT_TRUE(thirds.begin()); // 0.1 + 0.2 + 0.7 is not exactly 1 in doubles
+    OdometryEstimator ones(chosen({{"left", 1}, {"right", 1}}));
+    EXPECT_FALSE(ones.begin());
+    OdometryEstimator mixed(chosen({{"left", 0.5}, {"right"}}));
+    EXPECT_FALSE(mixed.begin());
+    OdometryEstimator zero(chosen({{"left", 1}, {"right", 0}}));
+    EXPECT_FALSE(zero.begin());
+    OdometryEstimator negative(chosen({{"left", 1.5}, {"right", -0.5}}));
+    EXPECT_FALSE(negative.begin());
+    OdometryEstimator not_a_number(chosen({{"left", std::nan("")}}));
+    EXPECT_FALSE(not_a_number.begin());
 }
 
 TEST(OdometryEstimator, FirstTickSetsBaselinesWithoutMoving) {
@@ -119,6 +147,51 @@ TEST(OdometryEstimator, TwoForwardWheelsAveraged) {
     robot.left += 4;
     robot.right += 2;
     EXPECT_NEAR(s.estimator.update(robot.motion(), SensorMap{}).pose.x, 3, 1e-9);
+}
+
+TEST(OdometryEstimator, WeightedForward) {
+    Started s({{"left", 0.75}, {"right", 0.25}});
+    Robot   robot;
+    s.estimator.update(robot.motion(), SensorMap{});
+    robot.left += 4;
+    robot.right += 2;
+    // 0.75 * 4 + 0.25 * 2
+    EXPECT_NEAR(s.estimator.update(robot.motion(), SensorMap{}).pose.x, 3.5, 1e-9);
+}
+
+TEST(OdometryEstimator, HeadingFallsBackWithoutAJump) {
+    OdometryEstimator::Config c = chosen({"left"});
+    c.heading                   = {"VEX_IMU", "wheel pair"};
+    Started s(c);
+    Robot   robot;
+    robot.wheel_pair = true;
+    s.estimator.update(robot.motion(), SensorMap{});
+    robot.move(0, 0, 30);
+    EXPECT_NEAR(s.estimator.update(robot.motion(), SensorMap{}).pose.heading, 30, 1e-9);
+
+    robot.imu = false; // the wheel pair's total is 100 deg off; the heading carries on
+    Estimate e = s.estimator.update(robot.motion(), SensorMap{});
+    EXPECT_NEAR(e.pose.heading, 30, 1e-9);
+    EXPECT_EQ(e.missing, nullptr);
+    robot.move(0, 0, 15);
+    EXPECT_NEAR(s.estimator.update(robot.motion(), SensorMap{}).pose.heading, 45, 1e-9);
+
+    robot.imu = true; // back to the IMU, still no jump
+    robot.move(0, 0, 5);
+    EXPECT_NEAR(s.estimator.update(robot.motion(), SensorMap{}).pose.heading, 50, 1e-9);
+}
+
+TEST(OdometryEstimator, PitchAndRollFromTheirOwnSources) {
+    OdometryEstimator::Config c = chosen({"left"});
+    c.pitch                     = {"tilt", "VEX_IMU"};
+    c.roll                      = {"tilt"};
+    Started   s(c);
+    Robot     robot;
+    MotionMap m          = robot.motion();
+    m.add("tilt")->pitch = 4.0; // no roll from it
+    const Pose p         = s.estimator.update(m, SensorMap{}).pose;
+    EXPECT_DOUBLE_EQ(p.pitch, 4.0);
+    EXPECT_DOUBLE_EQ(p.roll, 0); // never read: holds
 }
 
 TEST(OdometryEstimator, QuarterCircleEndsWhereTheArcDoes) {
@@ -196,7 +269,7 @@ TEST(OdometryEstimator, HeadingHoldsWithoutTheYawMeasurement) {
     robot.move(10, 0, 0);
     const Estimate e = s.estimator.update(robot.motion(), SensorMap{});
     const Pose     p = e.pose;
-    EXPECT_STREQ(e.missing, "IMU");
+    EXPECT_STREQ(e.missing, "VEX_IMU");
     EXPECT_NEAR(p.heading, 45, 1e-9);
     EXPECT_NEAR(p.x, 10 * std::cos(kPi / 4), 1e-9);
 }

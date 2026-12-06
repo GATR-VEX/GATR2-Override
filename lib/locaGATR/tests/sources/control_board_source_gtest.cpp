@@ -69,15 +69,9 @@ brainlink::Record other(uint8_t port) {
     return r;
 }
 
-Config onPort(uint8_t port) {
-    Config c;
-    c.robot.board_port = port;
-    return c;
-}
-
 TEST(ControlBoardSource, DefaultDecodesEncoderCountsByConnector) {
-    ControlBoardSource board;
-    ASSERT_TRUE(board.begin(onPort(16)));
+    ControlBoardSource board({.port = 16});
+    ASSERT_TRUE(board.begin());
 
     SensorMap m;
     board.decode(answer({encoder(0, 1520), encoder(2, -7)}), LinkStats{}, m);
@@ -89,7 +83,7 @@ TEST(ControlBoardSource, DefaultDecodesEncoderCountsByConnector) {
 }
 
 TEST(ControlBoardSource, RecordWithNoDecoderIsSkippedAndCounted) {
-    ControlBoardSource board;
+    ControlBoardSource board({.port = 16});
     ASSERT_TRUE(board.buildTable());
 
     SensorMap m;
@@ -101,7 +95,7 @@ TEST(ControlBoardSource, RecordWithNoDecoderIsSkippedAndCounted) {
 }
 
 TEST(ControlBoardSource, NoDecodersMeansNothingIsRead) {
-    ControlBoardSource board(Decoders{});
+    ControlBoardSource board({.port = 16}, Decoders{});
     ASSERT_TRUE(board.buildTable());
     SensorMap m;
     board.decode(answer({encoder(0, 5)}), LinkStats{}, m);
@@ -112,21 +106,22 @@ TEST(ControlBoardSource, NoDecodersMeansNothingIsRead) {
 TEST(ControlBoardSource, TwoDecodersForOneTypeFailBegin) {
     EncoderCountDecoder a;
     EncoderCountDecoder b;
-    ControlBoardSource  board(Decoders{&a, &b});
-    EXPECT_FALSE(board.begin(onPort(16)));
+    ControlBoardSource  board({.port = 16}, Decoders{&a, &b});
+    EXPECT_FALSE(board.begin());
 }
 
 TEST(ControlBoardSource, NoPortFailsBegin) {
-    ControlBoardSource board;
-    EXPECT_FALSE(board.begin(onPort(0)));
-    EXPECT_FALSE(board.begin(onPort(22)));
+    ControlBoardSource none(ControlBoardSource::Config{});
+    EXPECT_FALSE(none.begin());
+    ControlBoardSource past_21({.port = 22});
+    EXPECT_FALSE(past_21.begin());
 }
 
 TEST(ControlBoardSource, PortThatFailsToOpenIsRetried) {
     g_open_failures = 2;
     g_opens         = 0;
-    ControlBoardSource board;
-    ASSERT_TRUE(board.begin(onPort(16))); // runs; the port is retried from read()
+    ControlBoardSource board({.port = 16});
+    ASSERT_TRUE(board.begin()); // runs; the port is retried from read()
     EXPECT_EQ(g_opens, 1);
 
     SensorMap m;
@@ -150,7 +145,7 @@ TEST(ControlBoardSource, PortThatFailsToOpenIsRetried) {
 }
 
 TEST(ControlBoardSource, NoNewFrameLeavesCountsEmpty) {
-    ControlBoardSource board;
+    ControlBoardSource board({.port = 16});
     ASSERT_TRUE(board.buildTable());
     SensorMap m;
     LinkStats stats;
@@ -164,7 +159,7 @@ TEST(ControlBoardSource, NoNewFrameLeavesCountsEmpty) {
 }
 
 TEST(ControlBoardSource, EmptyRecordGivesNoCount) {
-    ControlBoardSource board;
+    ControlBoardSource board({.port = 16});
     ASSERT_TRUE(board.buildTable());
     brainlink::Record empty = encoder(0, 0);
     empty.size              = 0;

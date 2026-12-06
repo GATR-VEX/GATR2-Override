@@ -1,7 +1,7 @@
 // localizer.h
 // The robot pose, from one task running the pipeline. Source in pros/.
 //
-//   locagatr::Localizer localizer(config());
+//   locagatr::Localizer localizer({.sources = ..., .processors = ..., .estimator = &odometry});
 //   void initialize() { localizer.start(); }
 //   double x = localizer.getX();
 

@@ -12,12 +12,18 @@ namespace locagatr
 
 class VexImuSource : public Source {
   public:
+    struct Config {
+        uint8_t port = 0; // Smart Port, 1..21
+    };
+
+    explicit VexImuSource(const Config& config) : config_(config) {}
+
     const char* name() const override { return "VEX IMU"; }
-    bool        begin(const Config& config) override;
+    bool        begin() override;
     void        read(SensorMap& sensors) override;
 
   private:
-    uint8_t port_ = 0;
+    Config config_;
 };
 
 } // namespace locagatr

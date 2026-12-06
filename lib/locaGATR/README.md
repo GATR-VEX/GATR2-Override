@@ -19,11 +19,32 @@ Needs GATR2-Electronics next to this repo for the control board link
    GATR2_BRAIN_LIBS := locagatr
    ```
 
-2. The robot in `src/robot.cpp` ([gatr2/robot.h](../gatr2/include/gatr2/robot.h)),
-   what runs in `src/localization.cpp`, then:
+2. In `src/localization.cpp`: what is on the robot
+   ([gatr2/robot.h](../gatr2/include/gatr2/robot.h)), each source, processor
+   and estimator with its own settings, then the Localizer:
 
    ```cpp
-   locagatr::Localizer localizer(config());
+   const gatr2::TrackingWheel kForwardTrackingWheel{
+       .name = "forward_tracking_wheel", .port = 0, .axis = gatr2::Axis::kForward,
+       .counts_per_rev = 2000, .diameter = 1.89, .direction = -1, .offset = 6.73,
+   };
+   // kSidewaysTrackingWheel the same way
+
+   locagatr::VexImuSource           vex_imu({.port = 15});
+   locagatr::ControlBoardSource     control_board({.port = 16});
+   locagatr::TrackingWheelProcessor tracking_wheels({.wheels = {kForwardTrackingWheel, kSidewaysTrackingWheel}});
+   locagatr::ImuProcessor           imu({.name = "VEX_IMU"});
+   locagatr::OdometryEstimator      odometry({
+       .forward = {"forward_tracking_wheel"},
+       .lateral = {"sideways_tracking_wheel"},
+       .heading = {"VEX_IMU"},
+   });
+
+   locagatr::Localizer localizer({
+       .sources    = {{&vex_imu, true}, {&control_board, true}},
+       .processors = {{&tracking_wheels, true}, {&imu, true}},
+       .estimator  = &odometry,
+   });
    ```
 
 3. In `initialize()`: `localizer.start();` The IMU calibrates for about 2 s,
@@ -58,14 +79,16 @@ Each tick, `rate_hz` times a second, the Localizer task
 ```
 
 `Config` ([config.h](include/locagatr/config.h)) lists what runs in each
-stage. `enabled = false` turns an entry off without deleting it.
+stage. `enabled = false` turns an entry off without deleting it. Each source,
+processor and estimator takes its own `Config` when it is made: a port, the
+wheels, the drive motors, the measurements to use. No estimator: the pose holds.
 
 | Stage | Base | Implementations |
 |---|---|---|
 | Sources | [sources/source.h](include/locagatr/sources/source.h) | `VexImuSource`, `ControlBoardSource`, `MotorEncoderSource` |
 | Control board decoders | [sources/decoders/record_decoder.h](include/locagatr/sources/decoders/record_decoder.h) | `EncoderCountDecoder` (default) |
 | Processors | [processors/processor.h](include/locagatr/processors/processor.h) | `TrackingWheelProcessor`, `WheelPairProcessor`, `ImuProcessor`, `DriveMotorProcessor` |
-| Estimator | [estimators/estimator.h](include/locagatr/estimators/estimator.h) | `OdometryEstimator` (default) |
+| Estimator | [estimators/estimator.h](include/locagatr/estimators/estimator.h) | `OdometryEstimator` |
 
 Processors give measurements as totals since start, so a missed tick loses
 nothing:
@@ -74,27 +97,38 @@ nothing:
 |---|---|
 | `TrackingWheelProcessor` | One per wheel, under its name: inches forward or lateral |
 | `WheelPairProcessor` | `"wheel pair"`: yaw from two forward wheels |
-| `ImuProcessor` | `"IMU"`: yaw, pitch, roll |
+| `ImuProcessor` | Its `name`, e.g. `"VEX_IMU"`: yaw, pitch, roll |
 | `DriveMotorProcessor` | `"drive"`: forward, lateral for mecanum (reads short) |
 
-`OdometryEstimator` takes one measurement per quantity:
+`OdometryEstimator` turns forward and lateral travel by the heading and adds it
+to x and y. Each input is a list of measurements:
 
 ```cpp
-c.odometry.forward  = {"left"};  // several are averaged
-c.odometry.lateral  = "back";
-c.odometry.yaw      = "IMU";     // or "wheel pair"
-c.odometry.attitude = "IMU";
+locagatr::OdometryEstimator odometry({
+    // weighted mean
+    .forward = {{"left_forward_tracking_wheel", 0.75}, {"right_forward_tracking_wheel", 0.25}},
+    .lateral = {"sideways_tracking_wheel"}, // no weights: equal shares
+    .heading = {"VEX_IMU", "wheel pair"},   // first with a reading
+    .pitch   = {"VEX_IMU"},                 // passed through
+    .roll    = {"VEX_IMU"},                 // passed through
+});
 ```
+
+| Input | From the list |
+|---|---|
+| `forward`, `lateral` | Weighted mean. No weights: equal shares. Otherwise every one above 0, summing to 1 |
+| `heading` | Turns by the change of the first one with a reading now and last tick, so a switch never jumps |
+| `pitch`, `roll` | The first with a reading, copied to the pose |
 
 ## Status text
 
 ```
 sources     VEX IMU: ok | control board: FAILED | motor encoders: ok
 processors  tracking wheels: ok | wheel pair: off | IMU: ok | drive: ok
-estimator   odometry: waiting for "back"
+estimator   odometry: waiting for "sideways_tracking_wheel"
 board       not streaming, 0 frames, 0 dropped, 0 unhandled records
 log         writing, /usd/run007.csv, 412 rows, 0 dropped
-motion      IMU yaw 91.2 pitch 0.4 roll -0.1 | drive fwd 12.00 lat 0.10
+motion      VEX_IMU yaw 91.2 pitch 0.4 roll -0.1 | drive fwd 12.00 lat 0.10
 pose        x 12.30 y 0.40 heading 91.2
 ticks       412, 0 overruns
 ```
@@ -170,7 +204,8 @@ Derive from the stage base above, in the same folder:
 `sources/<what>_source.h`, `sources/decoders/<what>_decoder.h`,
 `processors/<what>_processor.h` or `estimators/<what>_estimator.h`. Source in
 `src/` (`pros/` if it calls PROS), a test in `tests/`, both in
-`CMakeLists.txt`, the source in `lib.mk`. Then add it to `Config`.
+`CMakeLists.txt`, the source in `lib.mk`. Its settings go in a nested `Config`
+taken by the constructor. Then add it to the Localizer's `Config`.
 
 ## Host tests
 
@@ -184,6 +219,6 @@ ctest --test-dir build-locagatr --output-on-failure
 
 ## Status
 
-56 host tests, builds with PROS 4.2.2. Runs on the Override robot; the log is
+61 host tests, builds with PROS 4.2.2. Runs on the Override robot; the log is
 not yet run on a Brain. Motor counts per
 turn (1800, 900, 300 by cartridge) are from the PROS docs, unchecked.

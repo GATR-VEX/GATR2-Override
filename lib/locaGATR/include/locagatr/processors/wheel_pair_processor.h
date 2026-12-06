@@ -4,21 +4,26 @@
 
 #pragma once
 #include "locagatr/processors/processor.h"
+#include "locagatr/robot.h"
 
 namespace locagatr
 {
 
 class WheelPairProcessor : public Processor {
   public:
+    struct Config {
+        TrackingWheel left;
+        TrackingWheel right;
+    };
+
+    explicit WheelPairProcessor(const Config& config) : config_(config) {}
+
     const char* name() const override { return "wheel pair"; }
-    bool        begin(const Config& config) override;
+    bool        begin() override;
     void        process(const SensorMap& sensors, MotionMap& motion) override;
 
   private:
-    const char* left_         = nullptr;
-    const char* right_        = nullptr;
-    double      left_offset_  = 0;
-    double      right_offset_ = 0;
+    Config config_;
 };
 
 } // namespace locagatr

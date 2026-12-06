@@ -19,14 +19,12 @@ bool ControlBoardSource::buildTable() {
     return true;
 }
 
-bool ControlBoardSource::begin(const Config& config) {
-    if (!buildTable() || config.robot.board_port < 1 || config.robot.board_port > 21) {
+bool ControlBoardSource::begin() {
+    if (!buildTable() || config_.port < 1 || config_.port > 21) {
         return false;
     }
-    port_            = config.robot.board_port;
-    baud_            = config.robot.board_baud;
     timing_          = Timing{};
-    timing_.stale_us = config.robot.board_stale_us;
+    timing_.stale_us = config_.stale_us;
     link_.reset();
     retry_in_ = 0;
     open();
@@ -34,7 +32,7 @@ bool ControlBoardSource::begin(const Config& config) {
 }
 
 bool ControlBoardSource::open() {
-    const std::optional<Io> io = openSmartPort(port_, baud_);
+    const std::optional<Io> io = openSmartPort(config_.port, config_.baud);
     if (!io) {
         return false;
     }

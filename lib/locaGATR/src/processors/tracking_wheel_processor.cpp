@@ -18,11 +18,11 @@ double rolled(const TrackingWheel& wheel, int32_t counts) {
 
 } // namespace
 
-bool TrackingWheelProcessor::begin(const Config& config) {
+bool TrackingWheelProcessor::begin() {
     wheels_.clear();
-    for (const TrackingWheel& w : config.robot.tracking_wheels) {
-        if (w.port >= kBoardPorts || w.counts_per_rev <= 0 || w.name == nullptr ||
-            std::strlen(w.name) == 0) {
+    for (const TrackingWheel& w : config_.wheels) {
+        if (w.port >= kBoardPorts || w.counts_per_rev <= 0 || w.diameter <= 0 ||
+            w.name == nullptr || std::strlen(w.name) == 0) {
             return false;
         }
         Wheel wheel;

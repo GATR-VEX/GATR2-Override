@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <optional>
 
-#include "locagatr/config.h"
 #include "locagatr/types.h"
 
 namespace locagatr
@@ -52,7 +51,7 @@ class Source {
     virtual ~Source() = default;
     virtual const char* name() const = 0;
     // From Localizer::start(). False: left out.
-    virtual bool begin(const Config&) { return true; }
+    virtual bool begin() { return true; }
     virtual void read(SensorMap& sensors) = 0;
 };
 

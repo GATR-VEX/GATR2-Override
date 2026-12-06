@@ -5,6 +5,7 @@
 #pragma once
 #include <vector>
 
+#include "locagatr/robot.h"
 #include "locagatr/processors/processor.h"
 
 namespace locagatr
@@ -12,8 +13,14 @@ namespace locagatr
 
 class TrackingWheelProcessor : public Processor {
   public:
+    struct Config {
+        std::vector<TrackingWheel> wheels;
+    };
+
+    explicit TrackingWheelProcessor(const Config& config) : config_(config) {}
+
     const char* name() const override { return "tracking wheels"; }
-    bool        begin(const Config& config) override;
+    bool        begin() override;
     void        process(const SensorMap& sensors, MotionMap& motion) override;
 
   private:
@@ -24,6 +31,7 @@ class TrackingWheelProcessor : public Processor {
         bool          rebase     = false; // restarted, no count since
     };
 
+    Config             config_;
     std::vector<Wheel> wheels_;
 };
 

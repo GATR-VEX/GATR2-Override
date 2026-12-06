@@ -44,7 +44,7 @@ std::string describe(const Config& config, const Status& status) {
     stage(out, "sources     ", config.sources, status.sources_running);
     stage(out, "processors  ", config.processors, status.processors_running);
 
-    add(out, "estimator   %s: ", config.estimator != nullptr ? config.estimator->name() : "odometry");
+    add(out, "estimator   %s: ", config.estimator != nullptr ? config.estimator->name() : "none");
     if (!status.estimator_running) {
         out += "FAILED\n";
     } else if (status.estimate.missing != nullptr) {

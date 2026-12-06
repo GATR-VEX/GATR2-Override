@@ -20,8 +20,8 @@ using Log = std::vector<std::string>;
 struct FakeSource : Source {
     FakeSource(Log& log, std::string id, bool starts = true) : log(log), id(id), starts(starts) {}
     const char* name() const override { return id.c_str(); }
-    bool        begin(const Config& config) override {
-        seen_imu_port = config.robot.imu_port;
+    bool        begin() override {
+        began = true;
         return starts;
     }
     void read(SensorMap& m) override {
@@ -31,7 +31,7 @@ struct FakeSource : Source {
     Log&        log;
     std::string id;
     bool        starts;
-    uint8_t     seen_imu_port = 0;
+    bool        began = false;
 };
 
 struct FakeProcessor : Processor {
@@ -72,13 +72,12 @@ TEST(Pipeline, AcquisitionThenProcessingThenEstimation) {
     FakeProcessor p2(log, "p2");
     FakeEstimator estimator(log);
     Config        c;
-    c.sources        = {{&a}, {&b}};
-    c.processors     = {{&p1}, {&p2}};
-    c.estimator      = &estimator;
-    c.robot.imu_port = 15;
+    c.sources    = {{&a}, {&b}};
+    c.processors = {{&p1}, {&p2}};
+    c.estimator  = &estimator;
     Pipeline pipeline(c);
     ASSERT_TRUE(pipeline.begin());
-    EXPECT_EQ(a.seen_imu_port, 15); // implementations read their part of the config
+    EXPECT_TRUE(a.began && b.began);
     EXPECT_EQ(pipeline.sourcesRunning(), 0b11u);
 
     const Tick t = pipeline.tick(1000);
@@ -123,12 +122,16 @@ TEST(Pipeline, SourceThatFailsToBeginIsLeftOut) {
     EXPECT_EQ(log, (Log{"read good", "estimate"}));
 }
 
-TEST(Pipeline, DefaultEstimatorWithNothingChosenFailsBegin) {
+TEST(Pipeline, NoEstimatorFailsBeginAndHoldsTheStartPose) {
     Config c;
     c.start_pose.x = 5;
     Pipeline pipeline(c);
-    EXPECT_FALSE(pipeline.begin()); // OdometryEstimator needs Config::odometry
+    EXPECT_FALSE(pipeline.begin());
     EXPECT_DOUBLE_EQ(pipeline.tick(0).estimate.pose.x, 5);
+    Pose p;
+    p.x = 9;
+    pipeline.setPose(p);
+    EXPECT_DOUBLE_EQ(pipeline.tick(1000).estimate.pose.x, 9);
 }
 
 TEST(Pipeline, StartAndSetPoseReachTheEstimator) {
