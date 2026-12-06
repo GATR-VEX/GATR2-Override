@@ -275,5 +275,31 @@ TEST(OdometryEstimator, HeadingHoldsWithoutTheYawMeasurement) {
     EXPECT_NEAR(p.x, 10 * std::cos(kPi / 4), 1e-9);
 }
 
+TEST(Advance, FollowsTheArc) {
+    Pose start;
+    start.heading = 350;
+    BodyMotion quarter;
+    quarter.forward = 10.0 * kPi / 2.0; // radius 10
+    quarter.turn    = 90;
+    const Pose p    = advance(start, quarter);
+    EXPECT_NEAR(p.heading, 80, 1e-9);
+    // From heading 350, a left quarter circle of radius 10: 10 forward, 10 left.
+    const double h = -10.0 * kPi / 180.0;
+    EXPECT_NEAR(p.x, 10 * std::cos(h) - 10 * std::sin(h), 1e-9);
+    EXPECT_NEAR(p.y, 10 * std::sin(h) + 10 * std::cos(h), 1e-9);
+}
+
+TEST(Advance, StraightKeepsHeading) {
+    Pose start;
+    start.heading = 90;
+    BodyMotion straight;
+    straight.forward = 5;
+    straight.left    = 2;
+    const Pose p     = advance(start, straight);
+    EXPECT_NEAR(p.x, -2, 1e-9);
+    EXPECT_NEAR(p.y, 5, 1e-9);
+    EXPECT_NEAR(p.heading, 90, 1e-9);
+}
+
 } // namespace
 } // namespace locagatr

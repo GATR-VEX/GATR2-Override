@@ -21,7 +21,6 @@ GATR2_LIBS ?= locagatr
 
 # Sources per library.
 GATR2_LIB_SRC_locagatr := \
-	$(GATR2_LIB_ROOT)/locaGATR/src/types.cpp \
 	$(GATR2_LIB_ROOT)/locaGATR/src/pipeline.cpp \
 	$(GATR2_LIB_ROOT)/locaGATR/src/report.cpp \
 	$(GATR2_LIB_ROOT)/locaGATR/src/sources/control_board_source.cpp \

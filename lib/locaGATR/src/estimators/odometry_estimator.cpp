@@ -66,6 +66,23 @@ double meanChange(const OdometryEstimator::WeightedInputs& inputs,
 
 } // namespace
 
+// Rotates the motion by the heading halfway through the turn, then shortens it
+// from the arc to its chord.
+Pose advance(const Pose& pose, const BodyMotion& motion) {
+    const double half  = radians(motion.turn) / 2;
+    const double chord = std::fabs(half) < 1e-6 ? 1.0 - half * half / 6.0 : std::sin(half) / half;
+    const double mid   = radians(pose.heading) + half;
+
+    auto next    = pose;
+    next.x       = pose.x + chord * (motion.forward * std::cos(mid) - motion.left * std::sin(mid));
+    next.y       = pose.y + chord * (motion.forward * std::sin(mid) + motion.left * std::cos(mid));
+    next.heading = std::fmod(pose.heading + motion.turn, 360.0);
+    if (next.heading < 0) {
+        next.heading += 360.0;
+    }
+    return next;
+}
+
 bool OdometryEstimator::begin() {
     return validWeights(config_.forward) && validWeights(config_.lateral) &&
            config_.heading.size() <= kMaxMeasurements &&

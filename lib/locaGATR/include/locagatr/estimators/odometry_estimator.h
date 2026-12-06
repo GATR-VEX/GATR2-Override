@@ -72,4 +72,7 @@ class OdometryEstimator : public Estimator {
     double                roll_        = 0;
 };
 
+// The pose after this motion, along a constant curvature arc.
+Pose advance(const Pose& pose, const BodyMotion& motion);
+
 } // namespace locagatr
