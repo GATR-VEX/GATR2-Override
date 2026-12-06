@@ -1,6 +1,3 @@
-// robot.h
-// The parts of the robot locaGATR reads, from gatr2/robot.h.
-
 #pragma once
 #include "gatr2/robot.h"
 
