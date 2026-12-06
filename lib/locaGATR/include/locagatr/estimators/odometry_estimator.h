@@ -4,8 +4,8 @@
 // whole change.
 
 #pragma once
-#include <array>
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 #include "locagatr/estimators/estimator.h"
@@ -20,15 +20,15 @@ class OdometryEstimator : public Estimator {
         Weighted(const char* name) : name(name) {}
         Weighted(const char* name, double weight) : name(name), weight(weight) {}
         const char*           name;
-        std::optional<double> weight; // none: an equal share
+        std::optional<double> weight;
     };
 
     using WeightedInputs = std::vector<Weighted>;    // in list order
     using Inputs         = std::vector<const char*>; // measurement names, in list order
 
     // One value per input, by its place in the list.
-    using PerInput        = std::array<double, kMaxMeasurements>;
-    using PerInputReading = std::array<Reading, kMaxMeasurements>;
+    using PerInput        = std::vector<double>;
+    using PerInputReading = std::vector<Reading>;
 
     // forward, lateral: weighted mean. No weights: equal shares. Otherwise
     // every one has a weight above 0, and they sum to 1.
@@ -42,7 +42,7 @@ class OdometryEstimator : public Estimator {
         Inputs         roll;
     };
 
-    explicit OdometryEstimator(const Config& config) : config_(config) {}
+    explicit OdometryEstimator(const Config& config);
 
     const char* name() const override { return "odometry"; }
     bool        begin() override;
@@ -52,18 +52,21 @@ class OdometryEstimator : public Estimator {
   private:
     // Per input: the total and the wheel offset.
     struct Totals {
-        PerInput forward{};
-        PerInput forward_offset{};
-        PerInput lateral{};
-        PerInput lateral_offset{};
+        PerInput forward;
+        PerInput forward_offset;
+        PerInput lateral;
+        PerInput lateral_offset;
     };
 
-    std::optional<Totals> read(const MotionMap& motion, const char*& missing) const;
+    bool read(const MotionMap& motion, const char*& missing); // into now_
     void                  updateHeading(const MotionMap& motion, Estimate& e);
 
+    // Sized to the config once, so update() does not allocate.
     Config                config_;
+    Totals                now_;
     std::optional<Totals> last_;
-    PerInputReading       heading_last_{}; // rad
+    PerInputReading       heading_now_;  // rad
+    PerInputReading       heading_last_; // rad
     double                x_           = 0;
     double                y_           = 0;
     double                heading_     = 0; // rad, unwrapped
@@ -71,5 +74,8 @@ class OdometryEstimator : public Estimator {
     double                pitch_       = 0;
     double                roll_        = 0;
 };
+
+// The pose after this motion, along a constant curvature arc.
+Pose advance(const Pose& pose, const BodyMotion& motion);
 
 } // namespace locagatr

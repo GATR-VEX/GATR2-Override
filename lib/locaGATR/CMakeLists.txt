@@ -39,7 +39,6 @@ enable_testing()
 include(GoogleTest)
 
 add_library(locagatr STATIC
-    src/types.cpp
     src/pipeline.cpp
     src/report.cpp
     src/sources/control_board_source.cpp

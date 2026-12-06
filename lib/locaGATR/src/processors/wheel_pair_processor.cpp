@@ -35,9 +35,7 @@ void WheelPairProcessor::process(const SensorMap&, MotionMap& motion) {
     }
     const double turn =
         (*left->forward - *right->forward) / (config_.right.offset - config_.left.offset);
-    if (Measurement* m = motion.add("wheel pair")) {
-        m->yaw = turn * 180.0 / kPi;
-    }
+    motion.add("wheel pair").yaw = turn * 180.0 / kPi;
 }
 
 } // namespace locagatr

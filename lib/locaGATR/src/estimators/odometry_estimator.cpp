@@ -2,6 +2,7 @@
 
 #include "locagatr/estimators/odometry_estimator.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace locagatr
@@ -19,9 +20,6 @@ constexpr double kWeightSumTolerance = 1e-6;
 
 // No weights, or every one above 0 and summing to 1.
 bool validWeights(const OdometryEstimator::WeightedInputs& inputs) {
-    if (inputs.size() > kMaxMeasurements) {
-        return false;
-    }
     std::size_t weighted = 0;
     double      sum      = 0;
     for (const auto& input : inputs) {
@@ -66,21 +64,44 @@ double meanChange(const OdometryEstimator::WeightedInputs& inputs,
 
 } // namespace
 
+// Rotates the motion by the heading halfway through the turn, then shortens it
+// from the arc to its chord.
+Pose advance(const Pose& pose, const BodyMotion& motion) {
+    const double half  = radians(motion.turn) / 2;
+    const double chord = std::fabs(half) < 1e-6 ? 1.0 - half * half / 6.0 : std::sin(half) / half;
+    const double mid   = radians(pose.heading) + half;
+
+    auto next    = pose;
+    next.x       = pose.x + chord * (motion.forward * std::cos(mid) - motion.left * std::sin(mid));
+    next.y       = pose.y + chord * (motion.forward * std::sin(mid) + motion.left * std::cos(mid));
+    next.heading = std::fmod(pose.heading + motion.turn, 360.0);
+    if (next.heading < 0) {
+        next.heading += 360.0;
+    }
+    return next;
+}
+
+OdometryEstimator::OdometryEstimator(const Config& config)
+    : config_(config), heading_now_(config.heading.size()), heading_last_(config.heading.size()) {
+    now_.forward.resize(config.forward.size());
+    now_.forward_offset.resize(config.forward.size());
+    now_.lateral.resize(config.lateral.size());
+    now_.lateral_offset.resize(config.lateral.size());
+}
+
 bool OdometryEstimator::begin() {
     return validWeights(config_.forward) && validWeights(config_.lateral) &&
-           config_.heading.size() <= kMaxMeasurements &&
            (!config_.forward.empty() || !config_.lateral.empty() || !config_.heading.empty());
 }
 
-// The forward and lateral totals, or nullopt and the missing name.
-std::optional<OdometryEstimator::Totals> OdometryEstimator::read(const MotionMap& motion,
-                                                                 const char*&     missing) const {
-    Totals t;
+// The forward and lateral totals into now_, or false and the missing name.
+bool OdometryEstimator::read(const MotionMap& motion, const char*& missing) {
+    auto& t = now_;
     for (std::size_t i = 0; i < config_.forward.size(); ++i) {
         const auto* m = motion.find(config_.forward[i].name);
         if (m == nullptr || !m->forward) {
             missing = config_.forward[i].name;
-            return std::nullopt;
+            return false;
         }
         t.forward[i]        = *m->forward;
         t.forward_offset[i] = m->offset;
@@ -89,36 +110,36 @@ std::optional<OdometryEstimator::Totals> OdometryEstimator::read(const MotionMap
         const auto* m = motion.find(config_.lateral[i].name);
         if (m == nullptr || !m->lateral) {
             missing = config_.lateral[i].name;
-            return std::nullopt;
+            return false;
         }
         t.lateral[i]        = *m->lateral;
         t.lateral_offset[i] = m->offset;
     }
-    return t;
+    return true;
 }
 
 // Turns by the change of the first heading source with a reading now and last
 // tick, so a switch between sources never jumps or drops a tick.
 void OdometryEstimator::updateHeading(const MotionMap& motion, Estimate& e) {
-    PerInputReading now{};
-    bool            any = false;
+    std::fill(heading_now_.begin(), heading_now_.end(), std::nullopt);
+    bool any = false;
     for (std::size_t i = 0; i < config_.heading.size(); ++i) {
         const auto* m = motion.find(config_.heading[i]);
         if (m != nullptr && m->yaw) {
-            now[i] = radians(*m->yaw);
-            any    = true;
+            heading_now_[i] = radians(*m->yaw);
+            any             = true;
         }
     }
     if (!any && !config_.heading.empty()) {
         e.missing = config_.heading.front();
     }
     for (std::size_t i = 0; i < config_.heading.size(); ++i) {
-        if (now[i] && heading_last_[i]) {
-            heading_ += *now[i] - *heading_last_[i];
+        if (heading_now_[i] && heading_last_[i]) {
+            heading_ += *heading_now_[i] - *heading_last_[i];
             break;
         }
     }
-    heading_last_ = now;
+    heading_last_ = heading_now_;
 }
 
 Estimate OdometryEstimator::update(const MotionMap& motion, const SensorMap&) {
@@ -133,16 +154,15 @@ Estimate OdometryEstimator::update(const MotionMap& motion, const SensorMap&) {
     }
 
     // Translation.
-    const auto now = read(motion, e.missing);
-    if (now) {
+    if (read(motion, e.missing)) {
         if (last_) {
             // Off-center wheels roll on a turn: left of center backward, ahead of
             // center left.
             const double turn    = heading_ - advanced_at_;
-            const double forward = meanChange(config_.forward, now->forward, last_->forward,
-                                              now->forward_offset, 1.0, turn);
-            const double left    = meanChange(config_.lateral, now->lateral, last_->lateral,
-                                              now->lateral_offset, -1.0, turn);
+            const double forward = meanChange(config_.forward, now_.forward, last_->forward,
+                                              now_.forward_offset, 1.0, turn);
+            const double left    = meanChange(config_.lateral, now_.lateral, last_->lateral,
+                                              now_.lateral_offset, -1.0, turn);
 
             e.motion = BodyMotion{forward, left, degrees(turn)};
             Pose from;
@@ -153,7 +173,7 @@ Estimate OdometryEstimator::update(const MotionMap& motion, const SensorMap&) {
             x_            = to.x;
             y_            = to.y;
         }
-        last_        = now;
+        last_        = now_;
         advanced_at_ = heading_;
         e.tracking   = true;
     }

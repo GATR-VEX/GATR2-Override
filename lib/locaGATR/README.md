@@ -118,12 +118,18 @@ locagatr::OdometryEstimator odometry({
 
 ## Status text
 
+`describe()`, one line each, no wider than the Brain screen (48 characters).
+main.cpp shows it there every 100 ms and prints it to the terminal at start.
+
 ```
-estimator   odometry: waiting for "sideways_tracking_wheel"
-board       not streaming, 0 frames, 0 dropped, 0 unhandled records
-motion      VEX_IMU yaw 91.2 pitch 0.4 roll -0.1 | forward_tracking_wheel fwd 12.00
-pose        x 12.30 y 0.40 heading 91.2
-ticks       412, 0 overruns
+x 12.30  y 0.40  h 91.2
+odometry waiting for sideways_tracking_wheel
+board streaming  412 frames  0 dropped
+TW0 1234  TW1 87
+imu 91.2  pitch 0.4  roll -0.1
+forward_tracking_wheel fwd 12.00
+VEX_IMU yaw 91.2 pitch 0.4 roll -0.1
+412 ticks  0 overruns
 ```
 
 ## Faults
@@ -132,7 +138,7 @@ ticks       412, 0 overruns
 |---|---|
 | Anything fails to begin | `start()` returns false, nothing runs. `begin()` stops at the first failure |
 | Board frames lost | Nothing lost, caught up on the next frame; counted in `dropped` |
-| Board port fails to open | Retried about every 0.5 s; status says `port not open` |
+| Board port fails to open | Retried about every 0.5 s; the report says `board no port` |
 | Board restarts | Totals carry on; motion during the restart is lost |
 | Chosen measurement missing | x and y hold, then take the whole change. `estimate.missing` names it |
 | Yaw missing | Heading holds |

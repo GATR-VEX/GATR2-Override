@@ -4,7 +4,6 @@
 
 #include <gtest/gtest.h>
 
-#include <cmath>
 #include <string>
 #include <vector>
 
@@ -12,8 +11,6 @@ namespace locagatr
 {
 namespace
 {
-
-constexpr double kPi = 3.14159265358979323846;
 
 using Log = std::vector<std::string>;
 
@@ -39,9 +36,7 @@ struct FakeProcessor : Processor {
     const char* name() const override { return id.c_str(); }
     void        process(const SensorMap& sensors, MotionMap& motion) override {
         log.push_back("process " + id);
-        if (Measurement* m = motion.add(id.c_str())) {
-            m->forward = sensors.encoder_counts[0].value_or(0);
-        }
+        motion.add(id.c_str()).forward = sensors.encoder_counts[0].value_or(0);
     }
     Log&        log;
     std::string id;
@@ -81,7 +76,7 @@ TEST(Pipeline, AcquisitionThenProcessingThenEstimation) {
 
     const Tick t = pipeline.tick(1000);
     EXPECT_EQ(log, (Log{"read a", "read b", "process p1", "process p2", "estimate"}));
-    EXPECT_EQ(t.motion.count, 2u);
+    EXPECT_EQ(t.motion.size(), 2u);
     EXPECT_DOUBLE_EQ(*t.motion.find("p2")->forward, 42);
     EXPECT_EQ(t.motion.find("p3"), nullptr);
     EXPECT_DOUBLE_EQ(t.estimate.pose.x, 42); // the estimator sees what processing made
@@ -129,40 +124,6 @@ TEST(Pipeline, DtIsTheTimeBetweenTicks) {
     pipeline.begin();
     EXPECT_DOUBLE_EQ(pipeline.tick(5000).sensors.dt, 0);
     EXPECT_DOUBLE_EQ(pipeline.tick(15000).sensors.dt, 0.010);
-}
-
-TEST(Pipeline, MotionMapStopsAddingWhenFull) {
-    MotionMap motion;
-    for (std::size_t i = 0; i < kMaxMeasurements; ++i) {
-        ASSERT_NE(motion.add("m"), nullptr);
-    }
-    EXPECT_EQ(motion.add("one too many"), nullptr);
-}
-
-TEST(Pipeline, AdvanceFollowsTheArc) {
-    Pose start;
-    start.heading = 350;
-    BodyMotion quarter;
-    quarter.forward = 10.0 * kPi / 2.0; // radius 10
-    quarter.turn    = 90;
-    const Pose p = advance(start, quarter);
-    EXPECT_NEAR(p.heading, 80, 1e-9);
-    // From heading 350, a left quarter circle of radius 10: 10 forward, 10 left.
-    const double h = -10.0 * kPi / 180.0;
-    EXPECT_NEAR(p.x, 10 * std::cos(h) - 10 * std::sin(h), 1e-9);
-    EXPECT_NEAR(p.y, 10 * std::sin(h) + 10 * std::cos(h), 1e-9);
-}
-
-TEST(Pipeline, AdvanceStraightKeepsHeading) {
-    Pose start;
-    start.heading = 90;
-    BodyMotion straight;
-    straight.forward = 5;
-    straight.left    = 2;
-    const Pose p     = advance(start, straight);
-    EXPECT_NEAR(p.x, -2, 1e-9);
-    EXPECT_NEAR(p.y, 5, 1e-9);
-    EXPECT_NEAR(p.heading, 90, 1e-9);
 }
 
 } // namespace

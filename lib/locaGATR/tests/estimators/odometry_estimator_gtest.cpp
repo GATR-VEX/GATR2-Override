@@ -26,25 +26,25 @@ struct Robot {
 
     MotionMap motion() const {
         MotionMap m;
-        Measurement* l = m.add("left");
-        l->forward     = left;
-        l->offset      = 3.0;
-        Measurement* r = m.add("right");
-        r->forward     = right;
-        r->offset      = -3.0;
+        auto& l   = m.add("left");
+        l.forward = left;
+        l.offset  = 3.0;
+        auto& r   = m.add("right");
+        r.forward = right;
+        r.offset  = -3.0;
         if (has_back) {
-            Measurement* b = m.add("back");
-            b->lateral     = back;
-            b->offset      = 2.0;
+            auto& b   = m.add("back");
+            b.lateral = back;
+            b.offset  = 2.0;
         }
         if (imu) {
-            Measurement* i = m.add("VEX_IMU");
-            i->yaw         = yaw;
-            i->pitch       = 1.5;
-            i->roll        = -0.5;
+            auto& i = m.add("VEX_IMU");
+            i.yaw   = yaw;
+            i.pitch = 1.5;
+            i.roll  = -0.5;
         }
         if (wheel_pair) {
-            m.add("wheel pair")->yaw = wheel_yaw;
+            m.add("wheel pair").yaw = wheel_yaw;
         }
         return m;
     }
@@ -189,7 +189,7 @@ TEST(OdometryEstimator, PitchAndRollFromTheirOwnSources) {
     Started   s(c);
     Robot     robot;
     MotionMap m          = robot.motion();
-    m.add("tilt")->pitch = 4.0; // no roll from it
+    m.add("tilt").pitch  = 4.0; // no roll from it
     const Pose p         = s.estimator.update(m, SensorMap{}).pose;
     EXPECT_DOUBLE_EQ(p.pitch, 4.0);
     EXPECT_DOUBLE_EQ(p.roll, 0); // never read: holds
@@ -273,6 +273,32 @@ TEST(OdometryEstimator, HeadingHoldsWithoutTheYawMeasurement) {
     EXPECT_STREQ(e.missing, "VEX_IMU");
     EXPECT_NEAR(p.heading, 45, 1e-9);
     EXPECT_NEAR(p.x, 10 * std::cos(kPi / 4), 1e-9);
+}
+
+TEST(Advance, FollowsTheArc) {
+    Pose start;
+    start.heading = 350;
+    BodyMotion quarter;
+    quarter.forward = 10.0 * kPi / 2.0; // radius 10
+    quarter.turn    = 90;
+    const Pose p    = advance(start, quarter);
+    EXPECT_NEAR(p.heading, 80, 1e-9);
+    // From heading 350, a left quarter circle of radius 10: 10 forward, 10 left.
+    const double h = -10.0 * kPi / 180.0;
+    EXPECT_NEAR(p.x, 10 * std::cos(h) - 10 * std::sin(h), 1e-9);
+    EXPECT_NEAR(p.y, 10 * std::sin(h) + 10 * std::cos(h), 1e-9);
+}
+
+TEST(Advance, StraightKeepsHeading) {
+    Pose start;
+    start.heading = 90;
+    BodyMotion straight;
+    straight.forward = 5;
+    straight.left    = 2;
+    const Pose p     = advance(start, straight);
+    EXPECT_NEAR(p.x, -2, 1e-9);
+    EXPECT_NEAR(p.y, 5, 1e-9);
+    EXPECT_NEAR(p.heading, 90, 1e-9);
 }
 
 } // namespace
