@@ -12,7 +12,7 @@
 namespace
 {
 
-void count(char* text, std::size_t size, const char* name, const std::optional<int32_t>& value) {
+void count(char* text, std::size_t size, const char* name, const locagatr::EncoderCount& value) {
     if (value) {
         std::snprintf(text, size, "%s %ld", name, static_cast<long>(*value));
     } else {
@@ -33,12 +33,12 @@ void updateDisplay() {
     static pros::Controller controller(pros::E_CONTROLLER_MASTER);
     static uint32_t         row = 0;
 
-    const locagatr::Pose         pose     = localizer.getPose();
-    const locagatr::Status       status   = localizer.getStatus();
-    const locagatr::SensorMap&   sensors  = status.sensors;
-    const locagatr::BoardStatus& board    = sensors.board;
-    const locagatr::Estimate&    estimate = status.estimate;
-    char                         text[96];
+    const auto  pose     = localizer.getPose();
+    const auto  status   = localizer.getStatus();
+    const auto& sensors  = status.sensors;
+    const auto& board    = sensors.board;
+    const auto& estimate = status.estimate;
+    char        text[96];
 
     std::snprintf(text, sizeof text, "x %.1f  y %.1f  h %.1f", pose.x, pose.y, pose.heading);
     line(0, text);

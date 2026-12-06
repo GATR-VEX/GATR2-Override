@@ -15,6 +15,10 @@ namespace locagatr
 // Control board connectors a reading can come from (0 = TW0).
 constexpr std::size_t kBoardPorts = 8;
 
+// One connector's count. None: no reading this tick.
+using EncoderCount  = std::optional<int32_t>;
+using EncoderCounts = std::array<EncoderCount, kBoardPorts>; // by board connector
+
 struct ImuSample {
     double  rotation = 0; // deg counterclockwise since calibration, unwrapped
     double  pitch    = 0; // deg
@@ -36,11 +40,11 @@ struct BoardStatus {
 
 // Every raw reading this tick, each source filling its own fields.
 struct SensorMap {
-    uint64_t    time_us = 0;
-    double      dt      = 0; // s since the previous tick; 0 on the first
-    BoardStatus board;
-    std::array<std::optional<int32_t>, kBoardPorts> encoder_counts{}; // by board connector
-    std::optional<ImuSample>                         imu;
+    uint64_t                 time_us = 0;
+    double                   dt      = 0; // s since the previous tick; 0 on the first
+    BoardStatus              board;
+    EncoderCounts            encoder_counts{};
+    std::optional<ImuSample> imu;
 };
 
 class Source {

@@ -20,7 +20,7 @@ double rolled(const TrackingWheel& wheel, int32_t counts) {
 
 bool TrackingWheelProcessor::begin() {
     wheels_.clear();
-    for (const TrackingWheel& w : config_.wheels) {
+    for (const auto& w : config_.wheels) {
         if (w.port >= kBoardPorts || w.counts_per_rev <= 0 || w.diameter <= 0 ||
             w.name == nullptr || std::strlen(w.name) == 0) {
             return false;
@@ -33,11 +33,11 @@ bool TrackingWheelProcessor::begin() {
 }
 
 void TrackingWheelProcessor::process(const SensorMap& sensors, MotionMap& motion) {
-    for (Wheel& wheel : wheels_) {
+    for (auto& wheel : wheels_) {
         if (sensors.board.restarted) {
             wheel.rebase = true;
         }
-        const std::optional<int32_t> count = sensors.encoder_counts[wheel.config.port];
+        const auto count = sensors.encoder_counts[wheel.config.port];
         if (!count) {
             continue;
         }
@@ -48,7 +48,7 @@ void TrackingWheelProcessor::process(const SensorMap& sensors, MotionMap& motion
         }
         wheel.last_total = wheel.base + now;
 
-        Measurement* m = motion.add(wheel.config.name);
+        auto* m = motion.add(wheel.config.name);
         if (m == nullptr) {
             return;
         }

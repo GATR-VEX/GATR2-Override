@@ -18,13 +18,13 @@ double degrees(double radians) { return radians * 180.0 / kPi; }
 constexpr double kWeightSumTolerance = 1e-6;
 
 // No weights, or every one above 0 and summing to 1.
-bool validWeights(const std::vector<OdometryEstimator::Weighted>& inputs) {
+bool validWeights(const OdometryEstimator::WeightedInputs& inputs) {
     if (inputs.size() > kMaxMeasurements) {
         return false;
     }
     std::size_t weighted = 0;
     double      sum      = 0;
-    for (const OdometryEstimator::Weighted& input : inputs) {
+    for (const auto& input : inputs) {
         if (input.name == nullptr) {
             return false;
         }
@@ -41,10 +41,10 @@ bool validWeights(const std::vector<OdometryEstimator::Weighted>& inputs) {
 }
 
 // The first named measurement with this field set.
-const Measurement* firstWith(const MotionMap& motion, const std::vector<const char*>& names,
-                             std::optional<double> Measurement::*field) {
-    for (const char* name : names) {
-        const Measurement* m = motion.find(name);
+const Measurement* firstWith(const MotionMap& motion, const OdometryEstimator::Inputs& names,
+                             Reading Measurement::*field) {
+    for (const auto* name : names) {
+        const auto* m = motion.find(name);
         if (m != nullptr && (m->*field).has_value()) {
             return m;
         }
@@ -53,11 +53,9 @@ const Measurement* firstWith(const MotionMap& motion, const std::vector<const ch
 }
 
 // Weighted mean of each input's change since last, offset turn included.
-double meanChange(const std::vector<OdometryEstimator::Weighted>& inputs,
-                  const std::array<double, kMaxMeasurements>& now,
-                  const std::array<double, kMaxMeasurements>& last,
-                  const std::array<double, kMaxMeasurements>& offset, double turn_sign,
-                  double turn) {
+double meanChange(const OdometryEstimator::WeightedInputs& inputs,
+                  const OdometryEstimator::PerInput& now, const OdometryEstimator::PerInput& last,
+                  const OdometryEstimator::PerInput& offset, double turn_sign, double turn) {
     double sum = 0;
     for (std::size_t i = 0; i < inputs.size(); ++i) {
         const double share = inputs[i].weight.value_or(1.0 / inputs.size());
@@ -79,7 +77,7 @@ std::optional<OdometryEstimator::Totals> OdometryEstimator::read(const MotionMap
                                                                  const char*&     missing) const {
     Totals t;
     for (std::size_t i = 0; i < config_.forward.size(); ++i) {
-        const Measurement* m = motion.find(config_.forward[i].name);
+        const auto* m = motion.find(config_.forward[i].name);
         if (m == nullptr || !m->forward) {
             missing = config_.forward[i].name;
             return std::nullopt;
@@ -88,7 +86,7 @@ std::optional<OdometryEstimator::Totals> OdometryEstimator::read(const MotionMap
         t.forward_offset[i] = m->offset;
     }
     for (std::size_t i = 0; i < config_.lateral.size(); ++i) {
-        const Measurement* m = motion.find(config_.lateral[i].name);
+        const auto* m = motion.find(config_.lateral[i].name);
         if (m == nullptr || !m->lateral) {
             missing = config_.lateral[i].name;
             return std::nullopt;
@@ -102,10 +100,10 @@ std::optional<OdometryEstimator::Totals> OdometryEstimator::read(const MotionMap
 // Turns by the change of the first heading source with a reading now and last
 // tick, so a switch between sources never jumps or drops a tick.
 void OdometryEstimator::updateHeading(const MotionMap& motion, Estimate& e) {
-    std::array<std::optional<double>, kMaxMeasurements> now{};
-    bool                                                any = false;
+    PerInputReading now{};
+    bool            any = false;
     for (std::size_t i = 0; i < config_.heading.size(); ++i) {
-        const Measurement* m = motion.find(config_.heading[i]);
+        const auto* m = motion.find(config_.heading[i]);
         if (m != nullptr && m->yaw) {
             now[i] = radians(*m->yaw);
             any    = true;
@@ -135,7 +133,7 @@ Estimate OdometryEstimator::update(const MotionMap& motion, const SensorMap&) {
     }
 
     // Translation.
-    const std::optional<Totals> now = read(motion, e.missing);
+    const auto now = read(motion, e.missing);
     if (now) {
         if (last_) {
             // Off-center wheels roll on a turn: left of center backward, ahead of
@@ -151,7 +149,7 @@ Estimate OdometryEstimator::update(const MotionMap& motion, const SensorMap&) {
             from.x        = x_;
             from.y        = y_;
             from.heading  = degrees(advanced_at_);
-            const Pose to = advance(from, e.motion);
+            const auto to = advance(from, e.motion);
             x_            = to.x;
             y_            = to.y;
         }

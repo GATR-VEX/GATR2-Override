@@ -19,8 +19,8 @@ bool named(const TrackingWheel& wheel) {
 } // namespace
 
 bool WheelPairProcessor::begin() {
-    const TrackingWheel& left  = config_.left;
-    const TrackingWheel& right = config_.right;
+    const auto& left  = config_.left;
+    const auto& right = config_.right;
     return named(left) && named(right) && left.axis == Axis::kForward &&
            right.axis == Axis::kForward && left.offset != right.offset;
 }
@@ -28,8 +28,8 @@ bool WheelPairProcessor::begin() {
 // A forward wheel rolls (forward - offset * turn), so the difference of two is
 // (right offset - left offset) * turn.
 void WheelPairProcessor::process(const SensorMap&, MotionMap& motion) {
-    const Measurement* left  = motion.find(config_.left.name);
-    const Measurement* right = motion.find(config_.right.name);
+    const auto* left  = motion.find(config_.left.name);
+    const auto* right = motion.find(config_.right.name);
     if (left == nullptr || right == nullptr || !left->forward || !right->forward) {
         return;
     }

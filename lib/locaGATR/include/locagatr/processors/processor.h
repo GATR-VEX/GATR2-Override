@@ -14,14 +14,17 @@ namespace locagatr
 
 constexpr std::size_t kMaxMeasurements = 12;
 
-// One measurement, as totals since start. Unset: not measured this tick.
+// One value of a measurement. Unset: not measured this tick.
+using Reading = std::optional<double>;
+
+// One measurement, as totals since start.
 struct Measurement {
-    const char*           name = "";
-    std::optional<double> forward; // in rolled forward
-    std::optional<double> lateral; // in rolled left
-    std::optional<double> yaw;     // deg counterclockwise, unwrapped
-    std::optional<double> pitch;   // deg
-    std::optional<double> roll;    // deg
+    const char* name = "";
+    Reading     forward; // in rolled forward
+    Reading     lateral; // in rolled left
+    Reading     yaw;     // deg counterclockwise, unwrapped
+    Reading     pitch;   // deg
+    Reading     roll;    // deg
     // in. Wheel position: forward wheels left of center, sideways ahead of it.
     double offset = 0;
 };
@@ -35,16 +38,23 @@ struct MotionMap {
         if (count == entries.size()) {
             return nullptr;
         }
-        Measurement& m = entries[count++];
-        m              = Measurement{};
-        m.name         = name;
+        auto& m = entries[count++];
+        m       = Measurement{};
+        m.name  = name;
         return &m;
     }
 
+    // The filled entries: for (const auto& m : motion).
+    const Measurement* begin() const { return entries.data(); }
+    const Measurement* end() const { return entries.data() + count; }
+
     const Measurement* find(const char* name) const {
-        for (std::size_t i = 0; name != nullptr && i < count; ++i) {
-            if (std::strcmp(entries[i].name, name) == 0) {
-                return &entries[i];
+        if (name == nullptr) {
+            return nullptr;
+        }
+        for (const auto& m : *this) {
+            if (std::strcmp(m.name, name) == 0) {
+                return &m;
             }
         }
         return nullptr;

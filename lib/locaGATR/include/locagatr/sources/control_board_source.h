@@ -44,6 +44,8 @@ class ControlBoardSource : public Source {
   public:
     static constexpr uint32_t kRetryReads = 50; // about 0.5 s at 100 Hz
 
+    using Decoders = std::vector<const RecordDecoder*>; // at most one per sensor type
+
     struct Config {
         uint8_t  port     = 0;      // Smart Port wired to the board, 1..21
         int32_t  baud     = 921600; // same as the board firmware
@@ -52,7 +54,7 @@ class ControlBoardSource : public Source {
 
     explicit ControlBoardSource(const Config& config)
         : config_(config), decoders_{&encoder_counts_} {}
-    ControlBoardSource(const Config& config, std::vector<const RecordDecoder*> decoders)
+    ControlBoardSource(const Config& config, Decoders decoders)
         : config_(config), decoders_(std::move(decoders)) {}
     ControlBoardSource(const ControlBoardSource&)            = delete;
     ControlBoardSource& operator=(const ControlBoardSource&) = delete;
@@ -72,7 +74,7 @@ class ControlBoardSource : public Source {
 
     Config                                config_;
     EncoderCountDecoder                   encoder_counts_;
-    std::vector<const RecordDecoder*>     decoders_;
+    Decoders                              decoders_;
     std::array<const RecordDecoder*, 256> by_type_{};
     std::optional<Link>                   link_;
     Timing                                timing_;

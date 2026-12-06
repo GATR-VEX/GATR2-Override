@@ -32,7 +32,7 @@ namespace
 
 constexpr uint8_t kOtherType = 0x42;
 
-using Decoders = std::vector<const RecordDecoder*>;
+using Decoders = ControlBoardSource::Decoders;
 
 // A READINGS frame as the Link hands it over.
 Poll answer(std::initializer_list<brainlink::Record> records) {

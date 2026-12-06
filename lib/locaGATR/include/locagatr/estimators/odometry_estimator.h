@@ -23,16 +23,23 @@ class OdometryEstimator : public Estimator {
         std::optional<double> weight; // none: an equal share
     };
 
+    using WeightedInputs = std::vector<Weighted>;    // in list order
+    using Inputs         = std::vector<const char*>; // measurement names, in list order
+
+    // One value per input, by its place in the list.
+    using PerInput        = std::array<double, kMaxMeasurements>;
+    using PerInputReading = std::array<Reading, kMaxMeasurements>;
+
     // forward, lateral: weighted mean. No weights: equal shares. Otherwise
     // every one has a weight above 0, and they sum to 1.
     // heading, pitch, roll: the first with a reading.
     // pitch, roll: passed through.
     struct Config {
-        std::vector<Weighted>    forward;
-        std::vector<Weighted>    lateral;
-        std::vector<const char*> heading;
-        std::vector<const char*> pitch;
-        std::vector<const char*> roll;
+        WeightedInputs forward;
+        WeightedInputs lateral;
+        Inputs         heading;
+        Inputs         pitch;
+        Inputs         roll;
     };
 
     explicit OdometryEstimator(const Config& config) : config_(config) {}
@@ -45,24 +52,24 @@ class OdometryEstimator : public Estimator {
   private:
     // Per input: the total and the wheel offset.
     struct Totals {
-        std::array<double, kMaxMeasurements> forward{};
-        std::array<double, kMaxMeasurements> forward_offset{};
-        std::array<double, kMaxMeasurements> lateral{};
-        std::array<double, kMaxMeasurements> lateral_offset{};
+        PerInput forward{};
+        PerInput forward_offset{};
+        PerInput lateral{};
+        PerInput lateral_offset{};
     };
 
     std::optional<Totals> read(const MotionMap& motion, const char*& missing) const;
     void                  updateHeading(const MotionMap& motion, Estimate& e);
 
-    Config                                              config_;
-    std::optional<Totals>                               last_;
-    std::array<std::optional<double>, kMaxMeasurements> heading_last_{}; // rad, per source
-    double                                              x_           = 0;
-    double                                              y_           = 0;
-    double                                              heading_     = 0; // rad, unwrapped
-    double                                              advanced_at_ = 0; // rad, at the last move
-    double                                              pitch_       = 0;
-    double                                              roll_        = 0;
+    Config                config_;
+    std::optional<Totals> last_;
+    PerInputReading       heading_last_{}; // rad
+    double                x_           = 0;
+    double                y_           = 0;
+    double                heading_     = 0; // rad, unwrapped
+    double                advanced_at_ = 0; // rad, at the last move
+    double                pitch_       = 0;
+    double                roll_        = 0;
 };
 
 } // namespace locagatr

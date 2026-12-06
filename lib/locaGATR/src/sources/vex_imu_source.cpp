@@ -27,11 +27,11 @@ bool VexImuSource::begin() {
 
 void VexImuSource::read(SensorMap& sensors) {
     // PROS_ERR_F (infinity) on failure or while calibrating.
-    const double          rotation = pros::c::imu_get_rotation(config_.port);
-    const double          pitch    = pros::c::imu_get_pitch(config_.port);
-    const double          roll     = pros::c::imu_get_roll(config_.port);
-    const pros::imu_raw_s gyro     = pros::c::imu_get_gyro_rate(config_.port);
-    const pros::imu_raw_s accel    = pros::c::imu_get_accel(config_.port);
+    const auto rotation = pros::c::imu_get_rotation(config_.port);
+    const auto pitch    = pros::c::imu_get_pitch(config_.port);
+    const auto roll     = pros::c::imu_get_roll(config_.port);
+    const auto gyro     = pros::c::imu_get_gyro_rate(config_.port);
+    const auto accel    = pros::c::imu_get_accel(config_.port);
     if (!std::isfinite(rotation) || !std::isfinite(pitch) || !std::isfinite(roll) ||
         !finite(gyro) || !finite(accel)) {
         return;

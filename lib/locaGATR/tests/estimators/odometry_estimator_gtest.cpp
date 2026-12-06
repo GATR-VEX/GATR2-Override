@@ -60,9 +60,10 @@ struct Robot {
     }
 };
 
-using Weighted = OdometryEstimator::Weighted;
+using Weighted       = OdometryEstimator::Weighted;
+using WeightedInputs = OdometryEstimator::WeightedInputs;
 
-OdometryEstimator::Config chosen(std::vector<Weighted> forward) {
+OdometryEstimator::Config chosen(WeightedInputs forward) {
     return {
         .forward = std::move(forward),
         .lateral = {"back"},
@@ -74,7 +75,7 @@ OdometryEstimator::Config chosen(std::vector<Weighted> forward) {
 
 struct Started {
     OdometryEstimator estimator;
-    explicit Started(std::vector<Weighted> forward = {"left"})
+    explicit Started(WeightedInputs forward = {"left"})
         : estimator(chosen(std::move(forward))) {
         EXPECT_TRUE(estimator.begin());
     }

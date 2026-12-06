@@ -2,6 +2,8 @@
 
 #include "locagatr/sources/control_board_source.h"
 
+#include <span>
+
 #include "locagatr/smart_port.h"
 
 namespace locagatr
@@ -9,8 +11,8 @@ namespace locagatr
 
 bool ControlBoardSource::buildTable() {
     by_type_.fill(nullptr);
-    for (const RecordDecoder* decoder : decoders_) {
-        const RecordDecoder*& slot = by_type_[decoder->sensorType()];
+    for (const auto* decoder : decoders_) {
+        auto& slot = by_type_[decoder->sensorType()];
         if (slot != nullptr) {
             return false; // two decoders for one sensor type
         }
@@ -32,7 +34,7 @@ bool ControlBoardSource::begin() {
 }
 
 bool ControlBoardSource::open() {
-    const std::optional<Io> io = openSmartPort(config_.port, config_.baud);
+    const auto io = openSmartPort(config_.port, config_.baud);
     if (!io) {
         return false;
     }
@@ -53,22 +55,22 @@ void ControlBoardSource::read(SensorMap& sensors) {
         sensors.board.port_open = false;
         return;
     }
-    const Poll poll = link_->read();
+    const auto poll = link_->read();
     decode(poll, link_->stats(), sensors);
     sensors.board.port_open = true;
 }
 
 void ControlBoardSource::decode(const Poll& poll, const LinkStats& stats, SensorMap& sensors) {
-    BoardStatus& board = sensors.board;
-    board.fresh        = poll.fresh;
-    board.restarted    = poll.restarted;
-    board.frames       = stats.frames;
-    board.dropped      = stats.dropped;
+    auto& board     = sensors.board;
+    board.fresh     = poll.fresh;
+    board.restarted = poll.restarted;
+    board.frames    = stats.frames;
+    board.dropped   = stats.dropped;
 
     if (poll.updated) {
-        for (std::size_t i = 0; i < poll.readings.count; ++i) {
-            const brainlink::Record& record  = poll.readings.records[i];
-            const RecordDecoder*     decoder = by_type_[record.sensor_type];
+        const auto records = std::span(poll.readings.records).first(poll.readings.count);
+        for (const auto& record : records) {
+            const auto* decoder = by_type_[record.sensor_type];
             if (decoder != nullptr) {
                 decoder->decode(record, sensors);
             } else {
