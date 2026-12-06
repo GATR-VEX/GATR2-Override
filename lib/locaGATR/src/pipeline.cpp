@@ -37,8 +37,12 @@ bool Pipeline::begin() {
     return true;
 }
 
-Tick Pipeline::tick(uint64_t now_us) {
-    Tick t;
+const Tick& Pipeline::tick(uint64_t now_us) {
+    auto& t    = tick_;
+    t.sensors  = SensorMap{};
+    t.motion.clear();
+    t.estimate = Estimate{};
+
     t.sensors.time_us = now_us;
     t.sensors.dt      = previous_us_ ? (now_us - *previous_us_) / 1e6 : 0.0;
     previous_us_      = now_us;

@@ -46,7 +46,7 @@ std::string describe(const Config& config, const Status& status) {
     out += '\n';
 
     out += "motion      ";
-    if (status.motion.count == 0) {
+    if (status.motion.empty()) {
         out += "none";
     }
     const char* separator = "";

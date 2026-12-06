@@ -36,12 +36,14 @@ class Pipeline {
     // then do not tick.
     bool begin();
 
-    Tick tick(uint64_t now_us);
+    // Valid until the next tick().
+    const Tick& tick(uint64_t now_us);
 
     void setPose(const Pose& pose);
 
   private:
     Config                  config_;
+    Tick                    tick_; // reused, so a tick does not allocate
     std::optional<uint64_t> previous_us_;
 };
 

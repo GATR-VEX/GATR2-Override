@@ -103,7 +103,7 @@ void Localizer::run() {
             pipeline_.setPose(*request);
         }
 
-        const auto tick = pipeline_.tick(pros::micros());
+        const auto& tick = pipeline_.tick(pros::micros());
         ++ticks;
         if (pros::millis() - next > period_ms) {
             ++overruns;

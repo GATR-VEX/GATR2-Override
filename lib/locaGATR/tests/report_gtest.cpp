@@ -36,9 +36,8 @@ TEST(Report, SaysWhatItSees) {
 
     Status s;
     s.estimate.missing = "sideways";
-    Measurement* m     = s.motion.add("IMU");
-    m->yaw             = 91.2;
     s.estimate.pose.x  = 12.5;
+    s.motion.add("IMU").yaw = 91.2;
     EXPECT_TRUE(has(describe(c, s), "port not open"));
     s.sensors.board.port_open = true;
 

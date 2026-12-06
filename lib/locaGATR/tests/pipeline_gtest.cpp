@@ -36,9 +36,7 @@ struct FakeProcessor : Processor {
     const char* name() const override { return id.c_str(); }
     void        process(const SensorMap& sensors, MotionMap& motion) override {
         log.push_back("process " + id);
-        if (Measurement* m = motion.add(id.c_str())) {
-            m->forward = sensors.encoder_counts[0].value_or(0);
-        }
+        motion.add(id.c_str()).forward = sensors.encoder_counts[0].value_or(0);
     }
     Log&        log;
     std::string id;
@@ -78,7 +76,7 @@ TEST(Pipeline, AcquisitionThenProcessingThenEstimation) {
 
     const Tick t = pipeline.tick(1000);
     EXPECT_EQ(log, (Log{"read a", "read b", "process p1", "process p2", "estimate"}));
-    EXPECT_EQ(t.motion.count, 2u);
+    EXPECT_EQ(t.motion.size(), 2u);
     EXPECT_DOUBLE_EQ(*t.motion.find("p2")->forward, 42);
     EXPECT_EQ(t.motion.find("p3"), nullptr);
     EXPECT_DOUBLE_EQ(t.estimate.pose.x, 42); // the estimator sees what processing made
@@ -126,14 +124,6 @@ TEST(Pipeline, DtIsTheTimeBetweenTicks) {
     pipeline.begin();
     EXPECT_DOUBLE_EQ(pipeline.tick(5000).sensors.dt, 0);
     EXPECT_DOUBLE_EQ(pipeline.tick(15000).sensors.dt, 0.010);
-}
-
-TEST(Pipeline, MotionMapStopsAddingWhenFull) {
-    MotionMap motion;
-    for (std::size_t i = 0; i < kMaxMeasurements; ++i) {
-        ASSERT_NE(motion.add("m"), nullptr);
-    }
-    EXPECT_EQ(motion.add("one too many"), nullptr);
 }
 
 } // namespace

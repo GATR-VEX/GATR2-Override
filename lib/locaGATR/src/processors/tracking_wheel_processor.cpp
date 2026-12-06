@@ -48,16 +48,13 @@ void TrackingWheelProcessor::process(const SensorMap& sensors, MotionMap& motion
         }
         wheel.last_total = wheel.base + now;
 
-        auto* m = motion.add(wheel.config.name);
-        if (m == nullptr) {
-            return;
-        }
+        auto& m = motion.add(wheel.config.name);
         if (wheel.config.axis == Axis::kForward) {
-            m->forward = wheel.last_total;
+            m.forward = wheel.last_total;
         } else {
-            m->lateral = wheel.last_total;
+            m.lateral = wheel.last_total;
         }
-        m->offset = wheel.config.offset;
+        m.offset = wheel.config.offset;
     }
 }
 

@@ -26,25 +26,25 @@ struct Robot {
 
     MotionMap motion() const {
         MotionMap m;
-        Measurement* l = m.add("left");
-        l->forward     = left;
-        l->offset      = 3.0;
-        Measurement* r = m.add("right");
-        r->forward     = right;
-        r->offset      = -3.0;
+        auto& l   = m.add("left");
+        l.forward = left;
+        l.offset  = 3.0;
+        auto& r   = m.add("right");
+        r.forward = right;
+        r.offset  = -3.0;
         if (has_back) {
-            Measurement* b = m.add("back");
-            b->lateral     = back;
-            b->offset      = 2.0;
+            auto& b   = m.add("back");
+            b.lateral = back;
+            b.offset  = 2.0;
         }
         if (imu) {
-            Measurement* i = m.add("VEX_IMU");
-            i->yaw         = yaw;
-            i->pitch       = 1.5;
-            i->roll        = -0.5;
+            auto& i = m.add("VEX_IMU");
+            i.yaw   = yaw;
+            i.pitch = 1.5;
+            i.roll  = -0.5;
         }
         if (wheel_pair) {
-            m.add("wheel pair")->yaw = wheel_yaw;
+            m.add("wheel pair").yaw = wheel_yaw;
         }
         return m;
     }
@@ -189,7 +189,7 @@ TEST(OdometryEstimator, PitchAndRollFromTheirOwnSources) {
     Started   s(c);
     Robot     robot;
     MotionMap m          = robot.motion();
-    m.add("tilt")->pitch = 4.0; // no roll from it
+    m.add("tilt").pitch  = 4.0; // no roll from it
     const Pose p         = s.estimator.update(m, SensorMap{}).pose;
     EXPECT_DOUBLE_EQ(p.pitch, 4.0);
     EXPECT_DOUBLE_EQ(p.roll, 0); // never read: holds

@@ -47,7 +47,7 @@ TEST(TrackingWheelProcessor, CountsToInchesByAxis) {
     s.encoder_counts[1] = -2000;
     MotionMap m;
     p.process(s, m);
-    ASSERT_EQ(m.count, 2u); // right has no count
+    ASSERT_EQ(m.size(), 2u); // right has no count
     EXPECT_NEAR(*m.find("left")->forward, 2 * kPi, 1e-9);
     EXPECT_DOUBLE_EQ(m.find("left")->offset, 3.0);
     EXPECT_FALSE(m.find("back")->forward.has_value());
@@ -128,7 +128,7 @@ TEST(WheelPairProcessor, NothingWithoutBothWheels) {
     WheelPairProcessor pair({.left = left(), .right = right()});
     ASSERT_TRUE(pair.begin());
     MotionMap m;
-    m.add("left")->forward = 1.0;
+    m.add("left").forward = 1.0;
     pair.process(SensorMap{}, m);
     EXPECT_EQ(m.find("wheel pair"), nullptr);
 }
@@ -150,7 +150,7 @@ TEST(ImuProcessor, PassesYawPitchRollUnderItsName) {
     SensorMap s;
     MotionMap none;
     p.process(s, none);
-    EXPECT_EQ(none.count, 0u);
+    EXPECT_TRUE(none.empty());
 
     ImuSample imu;
     imu.rotation = 370;

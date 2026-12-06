@@ -2,17 +2,15 @@
 // Stage 2, processing: Processor[] -> MotionMap, inches and degrees. Portable.
 
 #pragma once
-#include <array>
 #include <cstddef>
 #include <cstring>
 #include <optional>
+#include <vector>
 
 #include "locagatr/sources/source.h"
 
 namespace locagatr
 {
-
-constexpr std::size_t kMaxMeasurements = 12;
 
 // One value of a measurement. Unset: not measured this tick.
 using Reading = std::optional<double>;
@@ -29,24 +27,24 @@ struct Measurement {
     double offset = 0;
 };
 
+// Every measurement this tick, in the order the processors added them.
 struct MotionMap {
-    std::array<Measurement, kMaxMeasurements> entries{};
-    std::size_t                               count = 0;
+    std::vector<Measurement> entries;
 
-    // A new, empty measurement; null when full.
-    Measurement* add(const char* name) {
-        if (count == entries.size()) {
-            return nullptr;
-        }
-        auto& m = entries[count++];
-        m       = Measurement{};
+    // A new, empty measurement. Valid until the next add().
+    Measurement& add(const char* name) {
+        auto& m = entries.emplace_back();
         m.name  = name;
-        return &m;
+        return m;
     }
 
-    // The filled entries: for (const auto& m : motion).
-    const Measurement* begin() const { return entries.data(); }
-    const Measurement* end() const { return entries.data() + count; }
+    void clear() { entries.clear(); } // keeps the memory
+
+    // for (const auto& m : motion)
+    auto        begin() const { return entries.begin(); }
+    auto        end() const { return entries.end(); }
+    std::size_t size() const { return entries.size(); }
+    bool        empty() const { return entries.empty(); }
 
     const Measurement* find(const char* name) const {
         if (name == nullptr) {

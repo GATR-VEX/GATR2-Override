@@ -25,11 +25,10 @@ class ImuProcessor : public Processor {
         if (!sensors.imu) {
             return;
         }
-        if (Measurement* m = motion.add(config_.name)) {
-            m->yaw   = sensors.imu->rotation;
-            m->pitch = sensors.imu->pitch;
-            m->roll  = sensors.imu->roll;
-        }
+        auto& m = motion.add(config_.name);
+        m.yaw   = sensors.imu->rotation;
+        m.pitch = sensors.imu->pitch;
+        m.roll  = sensors.imu->roll;
     }
 
   private:
