@@ -30,7 +30,7 @@ bool Pipeline::begin() {
     if (!beginAll(config_.sources) || !beginAll(config_.processors)) {
         return false;
     }
-    if (config_.estimator != nullptr && !config_.estimator->begin()) {
+    if (config_.estimator == nullptr || !config_.estimator->begin()) {
         return false;
     }
     setPose(config_.start_pose);
@@ -51,17 +51,12 @@ Tick Pipeline::tick(uint64_t now_us) {
     for (auto* processor : config_.processors) {
         processor->process(t.sensors, t.motion);
     }
-    // 3. Estimation. None: the pose holds.
-    if (config_.estimator != nullptr) {
-        t.estimate = config_.estimator->update(t.motion, t.sensors);
-    } else {
-        t.estimate.pose = held_;
-    }
+    // 3. Estimation.
+    t.estimate = config_.estimator->update(t.motion, t.sensors);
     return t;
 }
 
 void Pipeline::setPose(const Pose& pose) {
-    held_ = pose;
     if (config_.estimator != nullptr) {
         config_.estimator->setPose(pose);
     }

@@ -46,7 +46,6 @@ class Pipeline {
 
   private:
     Config                  config_;
-    Pose                    held_; // the pose with no estimator
     std::optional<uint64_t> previous_us_;
 };
 

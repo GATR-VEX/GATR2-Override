@@ -100,16 +100,9 @@ TEST(Pipeline, BeginStopsAtTheFirstFailure) {
     EXPECT_FALSE(good.began);
 }
 
-TEST(Pipeline, NoEstimatorHoldsTheStartPose) {
-    Config c;
-    c.start_pose.x = 5;
-    Pipeline pipeline(c);
-    EXPECT_TRUE(pipeline.begin());
-    EXPECT_DOUBLE_EQ(pipeline.tick(0).estimate.pose.x, 5);
-    Pose p;
-    p.x = 9;
-    pipeline.setPose(p);
-    EXPECT_DOUBLE_EQ(pipeline.tick(1000).estimate.pose.x, 9);
+TEST(Pipeline, NoEstimatorFailsBegin) {
+    Pipeline pipeline(Config{});
+    EXPECT_FALSE(pipeline.begin());
 }
 
 TEST(Pipeline, StartAndSetPoseReachTheEstimator) {

@@ -24,7 +24,7 @@ struct Config {
     Pose       start_pose{};
     Sources    sources;    // run in order
     Processors processors; // run in order
-    Estimator* estimator = nullptr; // null: none, the pose holds
+    Estimator* estimator = nullptr; // required
 };
 
 } // namespace locagatr

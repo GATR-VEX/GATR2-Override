@@ -24,12 +24,13 @@ void add(std::string& out, const char* format, ...) {
 
 std::string describe(const Config& config, const Status& status) {
     std::string out;
-    add(out, "estimator   %s: ", config.estimator != nullptr ? config.estimator->name() : "none");
     if (config.estimator == nullptr) {
-        out += "the pose holds\n";
+        out += "estimator   none\n";
     } else if (status.estimate.missing != nullptr) {
-        add(out, "waiting for \"%s\"\n", status.estimate.missing);
+        add(out, "estimator   %s: waiting for \"%s\"\n", config.estimator->name(),
+            status.estimate.missing);
     } else {
+        add(out, "estimator   %s: ", config.estimator->name());
         out += status.estimate.tracking ? "tracking\n" : "not tracking\n";
     }
 

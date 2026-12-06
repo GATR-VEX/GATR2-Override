@@ -79,7 +79,7 @@ Each tick, `rate_hz` times a second, the Localizer task
 
 `Config` ([config.h](include/locagatr/config.h)) lists what runs in each
 stage. Each source, processor and estimator takes its own `Config` when it is
-made: a port, the wheels, the measurements to use. No estimator: the pose holds.
+made: a port, the wheels, the measurements to use. An estimator is required.
 
 | Stage | Base | Implementations |
 |---|---|---|

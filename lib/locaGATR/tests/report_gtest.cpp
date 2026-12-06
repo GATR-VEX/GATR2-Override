@@ -51,7 +51,7 @@ TEST(Report, SaysWhatItSees) {
 
 TEST(Report, EstimatorStates) {
     Status s;
-    EXPECT_TRUE(has(describe(Config{}, s), "none: the pose holds"));
+    EXPECT_TRUE(has(describe(Config{}, s), "estimator   none"));
 
     OdometryEstimator odometry(OdometryEstimator::Config{});
     Config            c;
