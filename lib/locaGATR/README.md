@@ -15,7 +15,7 @@ Needs GATR2-Electronics next to this repo for the control board link
 1. The PROS project `Makefile` (`brain/Makefile`):
 
    ```make
-   GATR2_LIBS := spectagatr locagatr
+   GATR2_LIBS := locagatr
    GATR2_BRAIN_LIBS := locagatr
    ```
 
@@ -132,7 +132,6 @@ ticks       412, 0 overruns
 ```
 
 `FAILED`: could not begin (bad port, missing config). `off`: disabled.
-Don't print it while spectaGATR runs; both use the same serial output.
 
 ## Log
 

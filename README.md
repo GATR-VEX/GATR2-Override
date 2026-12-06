@@ -5,7 +5,7 @@ The robot program for the Override season.
 | Folder | What |
 |---|---|
 | [brain/](brain/) | The PROS project: the program that runs on the V5 Brain |
-| [lib/](lib/README.md) | Libraries: [locaGATR](lib/locaGATR/README.md) (pose), [spectaGATR](lib/spectaGATR/README.md) (live viewer) |
+| [lib/](lib/README.md) | Libraries: [locaGATR](lib/locaGATR/README.md) (pose) |
 | [docs/](docs/field-frame.md) | Field frame: where x, y and heading point, on red and on blue |
 
 `lib/` is the part reused across seasons: next season's repo starts with a
@@ -15,7 +15,7 @@ copy of it.
 
 `brain/Makefile` builds two sets in place:
 
-- `lib/` through [lib/lib.mk](lib/README.md): `GATR2_LIBS := spectagatr locagatr`
+- `lib/` through [lib/lib.mk](lib/README.md): `GATR2_LIBS := locagatr`
 - GATR2-Electronics, cloned next to this repo, through `brain/gatr2_brain.mk`:
   `GATR2_BRAIN_LIBS := locagatr`
 

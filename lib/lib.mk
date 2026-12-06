@@ -1,11 +1,10 @@
 # lib.mk
 # Libraries from lib/ for a PROS project, built into $(BINDIR)/lib/.
-#   spectagatr  live viewer
 #   locagatr    robot pose. Needs GATR2_BRAIN_LIBS := locagatr
 # Include it on both sides of common.mk:
 #
 #   GATR2_LIB_ROOT ?= ../lib
-#   GATR2_LIBS := spectagatr locagatr
+#   GATR2_LIBS := locagatr
 #   include $(GATR2_LIB_ROOT)/lib.mk
 #   -include ./common.mk
 #   include $(GATR2_LIB_ROOT)/lib.mk
@@ -18,22 +17,9 @@ GATR2_LIB_SETUP := 1
 GATR2_LIB_ROOT ?= ../lib
 
 # Libraries to build.
-GATR2_LIBS ?= spectagatr
+GATR2_LIBS ?= locagatr
 
 # Sources per library.
-GATR2_LIB_SRC_spectagatr := \
-	$(GATR2_LIB_ROOT)/spectaGATR/brain/src/publisher.cpp \
-	$(GATR2_LIB_ROOT)/spectaGATR/brain/pros/viewer.cpp \
-	$(GATR2_LIB_ROOT)/spectaGATR/protocol/src/fields.cpp \
-	$(GATR2_LIB_ROOT)/spectaGATR/protocol/src/path_line.cpp \
-	$(GATR2_LIB_ROOT)/spectaGATR/protocol/src/pose_line.cpp \
-	$(GATR2_LIB_ROOT)/spectaGATR/protocol/src/robot_line.cpp \
-	$(GATR2_LIB_ROOT)/spectaGATR/protocol/src/units.cpp
-
-GATR2_LIB_INC_spectagatr := \
-	$(GATR2_LIB_ROOT)/spectaGATR/brain/include \
-	$(GATR2_LIB_ROOT)/spectaGATR/protocol/include
-
 GATR2_LIB_SRC_locagatr := \
 	$(GATR2_LIB_ROOT)/locaGATR/src/types.cpp \
 	$(GATR2_LIB_ROOT)/locaGATR/src/pipeline.cpp \

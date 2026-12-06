@@ -8,8 +8,6 @@
       "intelliSenseMode": "gcc-arm",
       "includePath": [
         "${workspaceFolder}/brain/include",
-        "${workspaceFolder}/lib/spectaGATR/brain/include",
-        "${workspaceFolder}/lib/spectaGATR/protocol/include",
         "${workspaceFolder}/lib/gatr2/include",
         "${workspaceFolder}/lib/locaGATR/include",
         "${workspaceFolder}/../GATR2-Electronics/brain/locaGATR/include",
@@ -17,19 +15,6 @@
       ],
       "defines": [
         "_PROS_KERNEL_SUPPRESS_LLEMU_WARNING"
-      ]
-    },
-    {
-      "name": "Laptop (spectaGATR receiver)",
-      "compilerPath": "C:/msys64/ucrt64/bin/g++.exe",
-      "cStandard": "c17",
-      "cppStandard": "c++17",
-      "intelliSenseMode": "windows-gcc-x64",
-      "includePath": [
-        "${workspaceFolder}/lib/spectaGATR",
-        "${workspaceFolder}/lib/spectaGATR/brain/include",
-        "${workspaceFolder}/lib/spectaGATR/protocol/include",
-        "${workspaceFolder}/build-spectagatr/_deps/googletest-src/googletest/include"
       ]
     }
   ],

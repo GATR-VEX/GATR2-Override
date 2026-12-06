@@ -28,6 +28,3 @@ the same spot on the field.
 The robot's own frame is +x forward, +y left. Its origin is the point the
 pose tracks, the one the tracking wheel offsets in `localization.cpp` are measured
 from.
-
-spectaGATR draws its field files in the red frame, so on blue it shows the
-robot on the red half.
