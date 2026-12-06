@@ -25,9 +25,6 @@
 namespace locagatr
 {
 
-constexpr std::size_t kMaxSources    = 8;
-constexpr std::size_t kMaxProcessors = 8;
-
 struct Tick {
     SensorMap sensors;
     MotionMap motion;
@@ -48,20 +45,12 @@ class Pipeline {
 
     void setPose(const Pose& pose);
 
-    // Bit i: entry i began and runs.
-    uint32_t sourcesRunning() const { return sources_running_; }
-    uint32_t processorsRunning() const { return processors_running_; }
-    bool     estimatorRunning() const { return estimator_running_; }
-
   private:
     Config                     config_;
     std::vector<Source*>       sources_;
     std::vector<Processor*>    processors_;
     Pose                       held_; // the pose with no estimator
-    Estimator*                 estimator_          = nullptr;
-    uint32_t                   sources_running_    = 0;
-    uint32_t                   processors_running_ = 0;
-    bool                       estimator_running_  = false;
+    Estimator*                 estimator_ = nullptr;
     std::optional<uint64_t>    previous_us_;
 };
 

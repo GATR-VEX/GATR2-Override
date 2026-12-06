@@ -64,13 +64,13 @@ locagatr::Localizer localizer({
     .rate_hz = 100,
     .sources =
         {
-            {&vex_imu, true},
-            {&control_board, true},
+            &vex_imu,
+            &control_board,
         },
     .processors =
         {
-            {&tracking_wheels, true},
-            {&imu, true},
+            &tracking_wheels,
+            &imu,
         },
 
     .estimator = &odometry,

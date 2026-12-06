@@ -22,7 +22,7 @@ Localizer::Localizer(const Config& config) : config_(config), pipeline_(config) 
 
 bool Localizer::start() {
     if (started_) {
-        return start_ok_; // already started
+        return start_ok_;
     }
     started_ = true;
 
@@ -79,9 +79,6 @@ void Localizer::run() {
     const uint32_t period_ms = std::max<uint32_t>(1, 1000 / std::max<uint32_t>(1, config_.rate_hz));
     uint32_t       seen      = 0; // pose_request_ version applied; 0 = none stored
     Snapshot       s;
-    s.status.sources_running    = pipeline_.sourcesRunning();
-    s.status.processors_running = pipeline_.processorsRunning();
-    s.status.estimator_running  = pipeline_.estimatorRunning();
 
     uint32_t next = pros::millis();
     while (true) {
@@ -93,7 +90,7 @@ void Localizer::run() {
             seen = version;
         }
 
-        const Tick tick = pipeline_.tick(pros::micros());
+        const auto tick = pipeline_.tick(pros::micros());
 
         s.pose            = tick.estimate.pose;
         s.status.sensors  = tick.sensors;

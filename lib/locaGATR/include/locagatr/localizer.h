@@ -22,11 +22,8 @@ struct Status {
     SensorMap sensors;                // raw readings
     MotionMap motion;                 // every measurement
     Estimate  estimate;               // the published pose
-    uint32_t  sources_running    = 0; // bit i: Config::sources[i] began and runs
-    uint32_t  processors_running = 0; // bit i: Config::processors[i]
-    bool      estimator_running  = false;
-    uint32_t  ticks              = 0;
-    uint32_t  overruns           = 0; // ticks that took longer than 1 / rate_hz
+    uint32_t  ticks    = 0;
+    uint32_t  overruns = 0; // ticks that took longer than 1 / rate_hz
 };
 
 class Localizer {

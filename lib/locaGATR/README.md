@@ -41,8 +41,8 @@ Needs GATR2-Electronics next to this repo for the control board link
    });
 
    locagatr::Localizer localizer({
-       .sources    = {{&vex_imu, true}, {&control_board, true}},
-       .processors = {{&tracking_wheels, true}, {&imu, true}},
+       .sources    = {&vex_imu, &control_board},
+       .processors = {&tracking_wheels, &imu},
        .estimator  = &odometry,
    });
    ```
@@ -78,9 +78,8 @@ Each tick, `rate_hz` times a second, the Localizer task
 ```
 
 `Config` ([config.h](include/locagatr/config.h)) lists what runs in each
-stage. `enabled = false` turns an entry off without deleting it. Each source,
-processor and estimator takes its own `Config` when it is made: a port, the
-wheels, the measurements to use. No estimator: the pose holds.
+stage. Each source, processor and estimator takes its own `Config` when it is
+made: a port, the wheels, the measurements to use. No estimator: the pose holds.
 
 | Stage | Base | Implementations |
 |---|---|---|
@@ -120,16 +119,12 @@ locagatr::OdometryEstimator odometry({
 ## Status text
 
 ```
-sources     VEX IMU: ok | control board: FAILED
-processors  tracking wheels: ok | wheel pair: off | IMU: ok
 estimator   odometry: waiting for "sideways_tracking_wheel"
 board       not streaming, 0 frames, 0 dropped, 0 unhandled records
 motion      VEX_IMU yaw 91.2 pitch 0.4 roll -0.1 | forward_tracking_wheel fwd 12.00
 pose        x 12.30 y 0.40 heading 91.2
 ticks       412, 0 overruns
 ```
-
-`FAILED`: could not begin (bad port, missing config). `off`: disabled.
 
 ## Faults
 
@@ -176,4 +171,4 @@ ctest --test-dir build-locagatr --output-on-failure
 
 ## Status
 
-44 host tests, builds with PROS 4.2.2. Runs on the Override robot.
+43 host tests, builds with PROS 4.2.2. Runs on the Override robot.

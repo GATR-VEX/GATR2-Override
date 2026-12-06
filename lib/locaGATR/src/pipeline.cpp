@@ -13,11 +13,11 @@ Tick Pipeline::tick(uint64_t now_us) {
     previous_us_      = now_us;
 
     // 1. Acquisition.
-    for (Source* source : sources_) {
+    for (auto* source : sources_) {
         source->read(t.sensors);
     }
     // 2. Processing.
-    for (Processor* processor : processors_) {
+    for (auto* processor : processors_) {
         processor->process(t.sensors, t.motion);
     }
     // 3. Estimation. None: the pose holds.
@@ -32,26 +32,16 @@ Tick Pipeline::tick(uint64_t now_us) {
 namespace
 {
 
-// Begins the enabled entries of one list. Bit i of running: entry i runs.
+// Begins every entry of one list. Those that began run, in order.
 template <typename T>
-bool beginAll(const std::vector<Enabled<T>>& list, std::size_t max, std::vector<T*>& out,
-              uint32_t& running) {
-    bool ok = list.size() <= max;
+bool beginAll(const std::vector<T*>& list, std::vector<T*>& out) {
     out.clear();
-    running = 0;
-    for (std::size_t i = 0; i < list.size() && i < max; ++i) {
-        const Enabled<T>& entry = list[i];
-        if (!entry.enabled || entry.implementation == nullptr) {
-            continue;
-        }
-        if (entry.implementation->begin()) {
-            out.push_back(entry.implementation);
-            running |= 1u << i;
-        } else {
-            ok = false;
+    for (auto* entry : list) {
+        if (entry != nullptr && entry->begin()) {
+            out.push_back(entry);
         }
     }
-    return ok;
+    return out.size() == list.size();
 }
 
 } // namespace
@@ -61,15 +51,14 @@ Pipeline::Pipeline(const Config& config) : config_(config) {}
 Pipeline::~Pipeline() = default;
 
 bool Pipeline::begin() {
-    bool ok = beginAll(config_.sources, kMaxSources, sources_, sources_running_);
-    ok      = beginAll(config_.processors, kMaxProcessors, processors_, processors_running_) && ok;
+    const bool sources_ok    = beginAll(config_.sources, sources_);
+    const bool processors_ok = beginAll(config_.processors, processors_);
 
-    estimator_         = config_.estimator;
-    estimator_running_ = estimator_ != nullptr && estimator_->begin();
-    ok                 = estimator_running_ && ok;
+    estimator_              = config_.estimator;
+    const bool estimator_ok = estimator_ != nullptr && estimator_->begin();
 
     setPose(config_.start_pose);
-    return ok;
+    return sources_ok && processors_ok && estimator_ok;
 }
 
 void Pipeline::setPose(const Pose& pose) {

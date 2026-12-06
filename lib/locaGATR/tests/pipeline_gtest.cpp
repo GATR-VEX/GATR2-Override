@@ -72,13 +72,12 @@ TEST(Pipeline, AcquisitionThenProcessingThenEstimation) {
     FakeProcessor p2(log, "p2");
     FakeEstimator estimator(log);
     Config        c;
-    c.sources    = {{&a}, {&b}};
-    c.processors = {{&p1}, {&p2}};
+    c.sources    = {&a, &b};
+    c.processors = {&p1, &p2};
     c.estimator  = &estimator;
     Pipeline pipeline(c);
     ASSERT_TRUE(pipeline.begin());
     EXPECT_TRUE(a.began && b.began);
-    EXPECT_EQ(pipeline.sourcesRunning(), 0b11u);
 
     const Tick t = pipeline.tick(1000);
     EXPECT_EQ(log, (Log{"read a", "read b", "process p1", "process p2", "estimate"}));
@@ -88,36 +87,16 @@ TEST(Pipeline, AcquisitionThenProcessingThenEstimation) {
     EXPECT_DOUBLE_EQ(t.estimate.pose.x, 42); // the estimator sees what processing made
 }
 
-TEST(Pipeline, DisabledImplementationsNeverRun) {
-    Log           log;
-    FakeSource    on(log, "on");
-    FakeSource    off(log, "off");
-    FakeProcessor p1(log, "p1");
-    FakeProcessor p2(log, "p2");
-    FakeEstimator estimator(log);
-    Config        c;
-    c.sources    = {{&off, false}, {&on, true}};
-    c.processors = {{&p1, false}, {&p2, true}};
-    c.estimator  = &estimator;
-    Pipeline pipeline(c);
-    EXPECT_TRUE(pipeline.begin()); // disabled is not a failure
-    EXPECT_EQ(pipeline.sourcesRunning(), 0b10u);
-    EXPECT_EQ(pipeline.processorsRunning(), 0b10u);
-    pipeline.tick(0);
-    EXPECT_EQ(log, (Log{"read on", "process p2", "estimate"}));
-}
-
 TEST(Pipeline, SourceThatFailsToBeginIsLeftOut) {
     Log           log;
     FakeSource    good(log, "good");
     FakeSource    bad(log, "bad", false);
     FakeEstimator estimator(log);
     Config        c;
-    c.sources   = {{&bad}, {&good}};
+    c.sources   = {&bad, &good};
     c.estimator = &estimator;
     Pipeline pipeline(c);
     EXPECT_FALSE(pipeline.begin());
-    EXPECT_EQ(pipeline.sourcesRunning(), 0b10u);
     pipeline.tick(0);
     EXPECT_EQ(log, (Log{"read good", "estimate"}));
 }

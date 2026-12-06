@@ -16,17 +16,15 @@ class Source;
 class Processor;
 class Estimator;
 
-template <typename T> struct Enabled {
-    T*   implementation = nullptr;
-    bool enabled        = true; // false: never begun, never run
-};
+using Sources    = std::vector<Source*>;
+using Processors = std::vector<Processor*>;
 
 struct Config {
-    uint32_t                        rate_hz = 100; // ticks per second
-    Pose                            start_pose{};
-    std::vector<Enabled<Source>>    sources;
-    std::vector<Enabled<Processor>> processors;
-    Estimator*                      estimator = nullptr; // null: none, the pose holds
+    uint32_t   rate_hz = 100; // ticks per second
+    Pose       start_pose{};
+    Sources    sources;    // run in order
+    Processors processors; // run in order
+    Estimator* estimator = nullptr; // null: none, the pose holds
 };
 
 } // namespace locagatr
