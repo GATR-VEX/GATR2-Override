@@ -70,8 +70,10 @@ class Localizer {
     Slot<Snapshot>          snapshot_;
     Slot<Pose>              pose_request_;
     std::atomic<uint32_t>   pose_applied_{0}; // pose_request_ version published
-    std::atomic<int>        started_{0};      // 0 not yet, 1 started, -1 failed
-    bool                    start_ok_ = false;
+    // Set once, by start() in initialize(), before anything else runs.
+    bool                    started_      = false;
+    bool                    task_running_ = false;
+    bool                    start_ok_     = false;
 };
 
 } // namespace locagatr

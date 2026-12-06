@@ -21,17 +21,15 @@ constexpr char kTaskName[] = "locagatr";
 Localizer::Localizer(const Config& config) : config_(config), pipeline_(config) {}
 
 bool Localizer::start() {
-    int expected = 0;
-    if (!started_.compare_exchange_strong(expected, 1)) {
-        return expected == 1 && start_ok_;
+    if (started_) {
+        return start_ok_; // already started
     }
+    started_ = true;
+
     const bool begun = pipeline_.begin(); // sets the start pose too
-    const bool task_ok = pros::c::task_create(&Localizer::taskEntry, this, TASK_PRIORITY_DEFAULT + 1,
-                                              TASK_STACK_DEPTH_DEFAULT, kTaskName) != nullptr;
-    if (!task_ok) {
-        started_.store(-1);
-    }
-    start_ok_ = begun && task_ok;
+    task_running_    = pros::c::task_create(&Localizer::taskEntry, this, TASK_PRIORITY_DEFAULT + 1,
+                                            TASK_STACK_DEPTH_DEFAULT, kTaskName) != nullptr;
+    start_ok_        = begun && task_running_;
     return start_ok_;
 }
 
@@ -52,7 +50,7 @@ double Localizer::getRoll() const { return getPose().roll; }
 
 void Localizer::setPose(const Pose& pose) {
     pose_request_.store(pose);
-    if (started_.load() != 1) {
+    if (!task_running_) {
         return; // the task takes it when it starts
     }
     const uint32_t version  = pose_request_.version();
