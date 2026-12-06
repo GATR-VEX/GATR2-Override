@@ -1,0 +1,81 @@
+# ci.yml
+# firmware: the PROS project in brain/. host: the locaGATR host tests.
+# Both need GATR2-Electronics next to this repo: the branch with the same name
+# if it has one, main otherwise.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: GATR2-Override
+
+      - name: Pick the GATR2-Electronics branch
+        id: electronics
+        run: |
+          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads https://github.com/GATR-VEX/GATR2-Electronics "$branch" > /dev/null; then
+            echo "ref=$branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: GATR-VEX/GATR2-Electronics
+          ref: ${{ steps.electronics.outputs.ref }}
+          path: GATR2-Electronics
+
+      # arm gcc 13, as the Makefile expects.
+      - uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: '13.3.Rel1'
+
+      # The kernel files git leaves out. Same version as brain/project.pros.
+      - name: PROS kernel 4.2.2
+        working-directory: GATR2-Override/brain
+        run: |
+          curl -sSfL -o kernel.zip "https://github.com/purduesigbots/pros/releases/download/4.2.2/kernel%404.2.2.zip"
+          unzip -q -o kernel.zip 'firmware/*' 'include/pros/*'
+          rm kernel.zip
+
+      - name: Build
+        working-directory: GATR2-Override/brain
+        run: make -j"$(nproc)"
+
+  host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: GATR2-Override
+
+      - name: Pick the GATR2-Electronics branch
+        id: electronics
+        run: |
+          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads https://github.com/GATR-VEX/GATR2-Electronics "$branch" > /dev/null; then
+            echo "ref=$branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: GATR-VEX/GATR2-Electronics
+          ref: ${{ steps.electronics.outputs.ref }}
+          path: GATR2-Electronics
+
+      - name: locaGATR tests
+        working-directory: GATR2-Override
+        run: |
+          cmake -S lib/locaGATR -B build-locagatr
+          cmake --build build-locagatr --parallel
+          ctest --test-dir build-locagatr --output-on-failure
