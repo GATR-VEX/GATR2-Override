@@ -5,6 +5,7 @@
 
 #include "localization.h"
 #include "locagatr/report.h"
+#include "navigatr/Follower.hpp"
 
 // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
 constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
