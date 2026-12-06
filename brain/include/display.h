@@ -3,10 +3,9 @@
 
 #pragma once
 
-// From initialize(), after localizer.start(). Starts a task that shows the
-// pose and the localizer's status every 50 ms, on the Brain screen and on the
-// controller.
-void startDisplay();
+// Shows the pose and the localizer's status on the Brain screen and one row of
+// the controller. Call it at most every 50 ms: the controller takes no more.
+void updateDisplay();
 
 // One line of text on the Brain screen; lines 0 to 4 are the status.
 void message(int line, const char* text);

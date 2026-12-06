@@ -8,6 +8,9 @@
 // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
 constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
 
+// Screen and controller refresh. 50 or more: the controller takes no faster.
+constexpr uint32_t kDisplayPeriodMs = 100;
+
 void initialize() {
     message(0, "IMU calibrating, keep still");
 
@@ -15,7 +18,7 @@ void initialize() {
     std::printf("%s\n", localizer.describe().c_str());
     localizer.setPose(kStartPose); // place the robot there before running
 
-    startDisplay();
+    message(0, "IMU ready");
     if (!started) {
         message(6, "localizer: a stage failed, see terminal");
     }
@@ -28,7 +31,12 @@ void competition_initialize() {}
 void autonomous() {}
 
 void opcontrol() {
+    uint32_t last_display_ms = 0;
     while (true) {
+        if (pros::millis() - last_display_ms >= kDisplayPeriodMs) {
+            last_display_ms = pros::millis();
+            updateDisplay();
+        }
         pros::delay(20);
     }
 }
