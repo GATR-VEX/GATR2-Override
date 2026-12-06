@@ -28,16 +28,7 @@ void competition_initialize() {}
 void autonomous() {}
 
 void opcontrol() {
-    pros::Controller master(pros::E_CONTROLLER_MASTER);
-
     while (true) {
-        // A starts a log, B stops it. Each run gets its own file.
-        if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A) && !localizer.isLogging()) {
-            localizer.startLog("run");
-        }
-        if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
-            localizer.stopLog();
-        }
         pros::delay(20);
     }
 }
