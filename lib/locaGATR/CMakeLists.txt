@@ -45,7 +45,6 @@ add_library(locagatr STATIC
     src/sources/control_board_source.cpp
     src/processors/tracking_wheel_processor.cpp
     src/processors/wheel_pair_processor.cpp
-    src/processors/drive_motor_processor.cpp
     src/estimators/odometry_estimator.cpp
     src/log/log_row.cpp
     src/log/log_name.cpp

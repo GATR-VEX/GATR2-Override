@@ -73,7 +73,7 @@ Each tick, `rate_hz` times a second, the Localizer task
 ([pipeline.cpp](src/pipeline.cpp)):
 
 ```
-1. acquisition  Source[]     -> SensorMap  counts, motor degrees, IMU sample
+1. acquisition  Source[]     -> SensorMap  counts, IMU sample
 2. processing   Processor[]  -> MotionMap  named measurements, inches and degrees
 3. estimation   Estimator    -> Estimate   the published pose
 ```
@@ -81,13 +81,13 @@ Each tick, `rate_hz` times a second, the Localizer task
 `Config` ([config.h](include/locagatr/config.h)) lists what runs in each
 stage. `enabled = false` turns an entry off without deleting it. Each source,
 processor and estimator takes its own `Config` when it is made: a port, the
-wheels, the drive motors, the measurements to use. No estimator: the pose holds.
+wheels, the measurements to use. No estimator: the pose holds.
 
 | Stage | Base | Implementations |
 |---|---|---|
-| Sources | [sources/source.h](include/locagatr/sources/source.h) | `VexImuSource`, `ControlBoardSource`, `MotorEncoderSource` |
+| Sources | [sources/source.h](include/locagatr/sources/source.h) | `VexImuSource`, `ControlBoardSource` |
 | Control board decoders | [sources/decoders/record_decoder.h](include/locagatr/sources/decoders/record_decoder.h) | `EncoderCountDecoder` (default) |
-| Processors | [processors/processor.h](include/locagatr/processors/processor.h) | `TrackingWheelProcessor`, `WheelPairProcessor`, `ImuProcessor`, `DriveMotorProcessor` |
+| Processors | [processors/processor.h](include/locagatr/processors/processor.h) | `TrackingWheelProcessor`, `WheelPairProcessor`, `ImuProcessor` |
 | Estimator | [estimators/estimator.h](include/locagatr/estimators/estimator.h) | `OdometryEstimator` |
 
 Processors give measurements as totals since start, so a missed tick loses
@@ -98,7 +98,6 @@ nothing:
 | `TrackingWheelProcessor` | One per wheel, under its name: inches forward or lateral |
 | `WheelPairProcessor` | `"wheel pair"`: yaw from two forward wheels |
 | `ImuProcessor` | Its `name`, e.g. `"VEX_IMU"`: yaw, pitch, roll |
-| `DriveMotorProcessor` | `"drive"`: forward, lateral for mecanum (reads short) |
 
 `OdometryEstimator` turns forward and lateral travel by the heading and adds it
 to x and y. Each input is a list of measurements:
@@ -123,12 +122,12 @@ locagatr::OdometryEstimator odometry({
 ## Status text
 
 ```
-sources     VEX IMU: ok | control board: FAILED | motor encoders: ok
-processors  tracking wheels: ok | wheel pair: off | IMU: ok | drive: ok
+sources     VEX IMU: ok | control board: FAILED
+processors  tracking wheels: ok | wheel pair: off | IMU: ok
 estimator   odometry: waiting for "sideways_tracking_wheel"
 board       not streaming, 0 frames, 0 dropped, 0 unhandled records
 log         writing, /usd/run007.csv, 412 rows, 0 dropped
-motion      VEX_IMU yaw 91.2 pitch 0.4 roll -0.1 | drive fwd 12.00 lat 0.10
+motion      VEX_IMU yaw 91.2 pitch 0.4 roll -0.1 | forward_tracking_wheel fwd 12.00
 pose        x 12.30 y 0.40 heading 91.2
 ticks       412, 0 overruns
 ```
@@ -164,7 +163,6 @@ published:
 | `t_us` | Tick time, Brain microseconds |
 | `board_open`, `board_fresh`, `board_restarted`, `board_frames`, `board_dropped` | Control board link |
 | `tw0` to `tw7` | Encoder counts by board connector |
-| `m1` to `m21` | Motor degrees by Smart Port |
 | `imu_rotation`, `imu_pitch`, `imu_roll`, `imu_gyro_*`, `imu_accel_*` | IMU sample |
 | `x`, `y`, `heading`, `pitch`, `roll` | The published pose |
 | `set_x`, `set_y`, `set_heading` | A `setPose()` that took effect before this tick |
@@ -193,7 +191,6 @@ minute run is about 3 MB.
 | `direction` | Push forward (left for a sideways wheel). Count goes down: -1 |
 | `diameter` | Push a measured distance, scale until `getX()` matches |
 | `offset` | Turn in place 10 times, adjust until x and y return |
-| `drive` | Drive a measured distance, compare `"drive"` in the status |
 
 The board streams on its own, so a tick never waits for it: it reads what has
 arrived and keeps the newest frame. `overruns` counts slow ticks.
@@ -219,6 +216,5 @@ ctest --test-dir build-locagatr --output-on-failure
 
 ## Status
 
-61 host tests, builds with PROS 4.2.2. Runs on the Override robot; the log is
-not yet run on a Brain. Motor counts per
-turn (1800, 900, 300 by cartridge) are from the PROS docs, unchecked.
+55 host tests, builds with PROS 4.2.2. Runs on the Override robot; the log is
+not yet run on a Brain.

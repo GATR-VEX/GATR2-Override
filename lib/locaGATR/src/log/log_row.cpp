@@ -43,9 +43,6 @@ std::string logHeader() {
     for (std::size_t i = 0; i < kBoardPorts; ++i) {
         out += ",tw" + std::to_string(i);
     }
-    for (std::size_t port = 1; port < kSmartPorts; ++port) {
-        out += ",m" + std::to_string(port);
-    }
     for (const char* name : kImuColumns) {
         out += ',';
         out += name;
@@ -72,13 +69,6 @@ void appendLogRow(const LogRow& row, std::string& out) {
     for (const std::optional<int32_t>& count : s.encoder_counts) {
         if (count) {
             integer(out, static_cast<long long>(*count));
-        } else {
-            out += ',';
-        }
-    }
-    for (std::size_t port = 1; port < kSmartPorts; ++port) {
-        if (s.motor_positions[port]) {
-            number(out, *s.motor_positions[port]);
         } else {
             out += ',';
         }

@@ -1,12 +1,13 @@
+// localization.cpp
+// What is on the robot and what runs in the localizer. Inches.
+
 #include "localization.h"
 
 #include "gatr2/robot.h"
 #include "locagatr/estimators/odometry_estimator.h"
-#include "locagatr/processors/drive_motor_processor.h"
 #include "locagatr/processors/imu_processor.h"
 #include "locagatr/processors/tracking_wheel_processor.h"
 #include "locagatr/sources/control_board_source.h"
-#include "locagatr/sources/motor_encoder_source.h"
 #include "locagatr/sources/vex_imu_source.h"
 
 namespace
@@ -40,26 +41,13 @@ const gatr2::TrackingWheel kSidewaysTrackingWheel{
     .offset         = -3.94,
 };
 
-// Drive motors.
-const gatr2::DriveMotors kDriveMotors{
-    .front_left     = {-1, 2},
-    .front_right    = {5, -6},
-    .back_left      = {3, -4},
-    .back_right     = {-7, 8},
-    .gear_ratio     = 1.0,
-    .wheel_diameter = 4.0,
-    .mecanum        = true,
-};
-
 // 1. Acquisition.
 locagatr::VexImuSource       vex_imu({.port = 15});
 locagatr::ControlBoardSource control_board({.port = 16});
-locagatr::MotorEncoderSource motor_encoders({.drive = kDriveMotors});
 
 // 2. Processing.
 locagatr::TrackingWheelProcessor tracking_wheels({.wheels = {kForwardTrackingWheel, kSidewaysTrackingWheel}});
 locagatr::ImuProcessor           imu({.name = "VEX_IMU"});
-locagatr::DriveMotorProcessor    drive({.drive = kDriveMotors});
 
 // 3. Estimation.
 locagatr::OdometryEstimator odometry({
@@ -78,13 +66,11 @@ locagatr::Localizer localizer({
         {
             {&vex_imu, true},
             {&control_board, true},
-            {&motor_encoders, true},
         },
     .processors =
         {
             {&tracking_wheels, true},
             {&imu, true},
-            {&drive, true}, // for comparison
         },
 
     .estimator = &odometry,

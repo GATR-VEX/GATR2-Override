@@ -1,9 +1,8 @@
 // robot.h
-// What is on the robot: tracking wheels and drive motors. Inches.
+// What is on the robot: tracking wheels. Inches.
 
 #pragma once
 #include <cstdint>
-#include <vector>
 
 namespace gatr2
 {
@@ -21,19 +20,6 @@ struct TrackingWheel {
     double      diameter       = 0;
     int         direction      = 1;  // -1 if it counts down driving forward or strafing left
     double      offset         = 0;  // forward wheels: left of center. Sideways: ahead of center
-};
-
-// Motor ports by corner, as PROS MotorGroup ports: negative is reversed, so
-// every motor turns positive driving forward. A tank drive lists its left
-// motors under front_left and its right under front_right.
-struct DriveMotors {
-    std::vector<int8_t> front_left;
-    std::vector<int8_t> front_right;
-    std::vector<int8_t> back_left;
-    std::vector<int8_t> back_right;
-    double              gear_ratio     = 1.0; // wheel turns per motor output turn
-    double              wheel_diameter = 0;
-    bool                mecanum        = false;
 };
 
 } // namespace gatr2

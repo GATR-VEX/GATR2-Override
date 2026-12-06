@@ -53,9 +53,6 @@ TEST(LogRow, HeaderAndRowsLineUp) {
     for (auto& count : full.sensors.encoder_counts) {
         count = -1;
     }
-    for (auto& position : full.sensors.motor_positions) {
-        position = 1.0;
-    }
     full.pose_set = true;
     text.clear();
     appendLogRow(full, text);
@@ -72,7 +69,6 @@ TEST(LogRow, WritesReadingsAndLeavesMissingOnesEmpty) {
     row.sensors.board.dropped     = 2;
     row.sensors.encoder_counts[0] = -1520;
     row.sensors.encoder_counts[1] = 87;
-    row.sensors.motor_positions[3] = 90.5;
     ImuSample imu;
     imu.rotation       = 3600.125;
     imu.gyro.z         = -1.5;
@@ -95,8 +91,6 @@ TEST(LogRow, WritesReadingsAndLeavesMissingOnesEmpty) {
     EXPECT_EQ(at(h, r, "tw0"), "-1520");
     EXPECT_EQ(at(h, r, "tw1"), "87");
     EXPECT_EQ(at(h, r, "tw2"), "");
-    EXPECT_EQ(at(h, r, "m3"), "90.5000");
-    EXPECT_EQ(at(h, r, "m4"), "");
     EXPECT_EQ(at(h, r, "imu_rotation"), "3600.1250");
     EXPECT_EQ(at(h, r, "imu_gyro_z"), "-1.5000");
     EXPECT_EQ(at(h, r, "imu_accel_z"), "1.0000");

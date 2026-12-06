@@ -8,7 +8,6 @@ namespace locagatr
 {
 
 using gatr2::Axis;
-using gatr2::DriveMotors;
 using gatr2::TrackingWheel;
 
 } // namespace locagatr

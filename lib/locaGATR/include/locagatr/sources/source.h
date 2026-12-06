@@ -14,8 +14,6 @@ namespace locagatr
 
 // Control board connectors a reading can come from (0 = TW0).
 constexpr std::size_t kBoardPorts = 8;
-// Smart Ports, indexed 1..21.
-constexpr std::size_t kSmartPorts = 22;
 
 struct ImuSample {
     double  rotation = 0; // deg counterclockwise since calibration, unwrapped
@@ -41,8 +39,7 @@ struct SensorMap {
     uint64_t    time_us = 0;
     double      dt      = 0; // s since the previous tick; 0 on the first
     BoardStatus board;
-    std::array<std::optional<int32_t>, kBoardPorts> encoder_counts{};  // by board connector
-    std::array<std::optional<double>, kSmartPorts>  motor_positions{}; // deg of the motor output, by port
+    std::array<std::optional<int32_t>, kBoardPorts> encoder_counts{}; // by board connector
     std::optional<ImuSample>                         imu;
 };
 
