@@ -28,6 +28,10 @@ class Localizer {
     double getPitch() const;   // deg
     double getRoll() const;    // deg
 
+    // Robot frame, from the change in pose each tick. navigatr takes it as
+    // {forward, left, turn in rad/s}.
+    Velocity getVelocity() const;
+
     // Waits about one tick, until getPose() returns it. Pitch and roll are not set.
     void setPose(const Pose& pose);
     void setPose(double x, double y, double heading);

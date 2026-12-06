@@ -93,6 +93,8 @@ std::string describe(const Config& config, const Status& status) {
     std::string out;
     const auto& pose = status.estimate.pose;
     add(out, "x %.2f  y %.2f  h %.1f\n", pose.x, pose.y, pose.heading);
+    const auto& v = status.velocity;
+    add(out, "speed fwd %.1f  left %.1f  turn %.1f\n", v.forward, v.left, v.turn);
     estimator(out, config, status.estimate);
     board(out, status.sensors.board);
     encoders(out, status.sensors.encoder_counts);

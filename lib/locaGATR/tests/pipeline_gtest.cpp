@@ -74,7 +74,7 @@ TEST(Pipeline, AcquisitionThenProcessingThenEstimation) {
     ASSERT_TRUE(pipeline.begin());
     EXPECT_TRUE(a.began && b.began);
 
-    const Tick t = pipeline.tick();
+    const Tick t = pipeline.tick(0);
     EXPECT_EQ(log, (Log{"read a", "read b", "process p1", "process p2", "estimate"}));
     EXPECT_EQ(t.motion.size(), 2u);
     EXPECT_DOUBLE_EQ(*t.motion.find("p2")->forward, 42);
@@ -112,7 +112,61 @@ TEST(Pipeline, StartAndSetPoseReachTheEstimator) {
     Pose p;
     p.y = 7;
     pipeline.setPose(p);
-    EXPECT_DOUBLE_EQ(pipeline.tick().estimate.pose.y, 7);
+    EXPECT_DOUBLE_EQ(pipeline.tick(0).estimate.pose.y, 7);
+}
+
+// Returns whatever pose the test gives it.
+struct PoseEstimator : Estimator {
+    const char* name() const override { return "pose"; }
+    Estimate    update(const MotionMap&, const SensorMap&) override {
+        Estimate e;
+        e.pose = pose;
+        return e;
+    }
+    void setPose(const Pose& p) override { pose = p; }
+    Pose pose;
+};
+
+TEST(Pipeline, VelocityIsInTheRobotFrame) {
+    PoseEstimator estimator;
+    Config        c;
+    c.estimator = &estimator;
+    Pipeline pipeline(c);
+    ASSERT_TRUE(pipeline.begin());
+
+    estimator.pose = Pose{0, 0, 90};
+    const auto first = pipeline.tick(0).velocity; // nothing to compare with yet
+    EXPECT_DOUBLE_EQ(first.forward, 0);
+
+    estimator.pose = Pose{-1, 5, 90}; // facing +y: 5 in forward, 1 in left, in 0.5 s
+    const auto v = pipeline.tick(500000).velocity;
+    EXPECT_NEAR(v.forward, 10, 1e-9);
+    EXPECT_NEAR(v.left, 2, 1e-9);
+    EXPECT_NEAR(v.turn, 0, 1e-9);
+}
+
+TEST(Pipeline, VelocityTurnsTheShortWay) {
+    PoseEstimator estimator;
+    Config        c;
+    c.estimator = &estimator;
+    Pipeline pipeline(c);
+    ASSERT_TRUE(pipeline.begin());
+    estimator.pose = Pose{0, 0, 350};
+    pipeline.tick(0);
+    estimator.pose = Pose{0, 0, 10};
+    EXPECT_NEAR(pipeline.tick(500000).velocity.turn, 40, 1e-9);
+}
+
+TEST(Pipeline, SetPoseIsNotSpeed) {
+    PoseEstimator estimator;
+    Config        c;
+    c.estimator = &estimator;
+    Pipeline pipeline(c);
+    ASSERT_TRUE(pipeline.begin());
+    pipeline.tick(0);
+    pipeline.setPose(Pose{100, 100, 0});
+    EXPECT_DOUBLE_EQ(pipeline.tick(10000).velocity.forward, 0);
+    EXPECT_DOUBLE_EQ(pipeline.tick(20000).velocity.forward, 0); // still, after the jump
 }
 
 } // namespace
