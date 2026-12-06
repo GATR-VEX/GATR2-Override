@@ -64,21 +64,6 @@ std::string describe(const Config& config, const Status& status) {
     }
     out += '\n';
 
-    const LogStatus& log = status.log;
-    out += "log         ";
-    if (log.error != nullptr) {
-        add(out, "FAILED: %s", log.error);
-    } else if (log.writing) {
-        out += "writing";
-    } else {
-        out += log.file[0] == '\0' ? "off" : "stopped";
-    }
-    if (log.file[0] != '\0') {
-        add(out, ", /usd/%.31s, %lu rows, %lu dropped", log.file,
-            static_cast<unsigned long>(log.rows), static_cast<unsigned long>(log.dropped));
-    }
-    out += '\n';
-
     out += "motion      ";
     if (status.motion.count == 0) {
         out += "none";

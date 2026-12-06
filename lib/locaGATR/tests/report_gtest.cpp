@@ -4,8 +4,6 @@
 
 #include <gtest/gtest.h>
 
-#include <cstdio>
-
 #include "locagatr/estimators/odometry_estimator.h"
 
 namespace locagatr
@@ -68,24 +66,6 @@ TEST(Report, EstimatorStates) {
     EXPECT_TRUE(has(describe(c, s), "odometry: not tracking"));
     s.estimate.tracking = true;
     EXPECT_TRUE(has(describe(c, s), "odometry: tracking"));
-}
-
-TEST(Report, LogStates) {
-    const Config c;
-    Status       s;
-    EXPECT_TRUE(has(describe(c, s), "log         off\n"));
-    s.log.error = "no SD card";
-    EXPECT_TRUE(has(describe(c, s), "log         FAILED: no SD card\n"));
-    s.log.error   = nullptr;
-    s.log.writing = true;
-    std::snprintf(s.log.file, sizeof s.log.file, "run007.csv");
-    s.log.rows    = 1234;
-    s.log.dropped = 2;
-    EXPECT_TRUE(has(describe(c, s), "log         writing, /usd/run007.csv, 1234 rows, 2 dropped"));
-    s.log.writing = false;
-    EXPECT_TRUE(has(describe(c, s), "log         stopped, /usd/run007.csv, 1234 rows"));
-    s.log.error = "a write failed";
-    EXPECT_TRUE(has(describe(c, s), "log         FAILED: a write failed, /usd/run007.csv"));
 }
 
 } // namespace

@@ -59,7 +59,6 @@ Needs GATR2-Electronics next to this repo for the control board link
 | `getHeading()` | Degrees counterclockwise from +x, 0 to 360 |
 | `getPitch()`, `getRoll()` | Degrees |
 | `setPose(x, y, heading)` | Sets the pose. Waits about one tick |
-| `startLog()`, `stopLog()`, `isLogging()` | Every tick to a file on the microSD card, see [Log](#log) |
 | `getStatus()` | Last tick: raw readings, measurements, estimate, what runs |
 | `describe()` | The status as text |
 
@@ -125,50 +124,12 @@ sources     VEX IMU: ok | control board: FAILED
 processors  tracking wheels: ok | wheel pair: off | IMU: ok
 estimator   odometry: waiting for "sideways_tracking_wheel"
 board       not streaming, 0 frames, 0 dropped, 0 unhandled records
-log         writing, /usd/run007.csv, 412 rows, 0 dropped
 motion      VEX_IMU yaw 91.2 pitch 0.4 roll -0.1 | forward_tracking_wheel fwd 12.00
 pose        x 12.30 y 0.40 heading 91.2
 ticks       412, 0 overruns
 ```
 
 `FAILED`: could not begin (bad port, missing config). `off`: disabled.
-
-## Log
-
-```cpp
-void autonomous() {
-    localizer.startLog("auton"); // a new file: /usd/auton001.csv, then auton002.csv, ...
-    // run the route
-    localizer.stopLog();         // returns once the file is complete
-}
-```
-
-Anywhere after `start()`, from any task. The name is required: 1 to 16
-letters, digits, `_` or `-`. The number is one past the highest file with
-that name on the card, so numbers follow the order of the runs and a deleted
-file's number is not reused; each name counts on its own.
-
-`startLog()` returns false for a bad name or without a microSD card, and
-`getStatus().log.error` says why; the robot runs as usual either way.
-Stopping the program without `stopLog()` is fine: the file is closed between
-writes, so only the last 0.5 s or so is lost.
-
-One row per tick, the raw readings before processing plus the pose it
-published:
-
-| Columns | Holds |
-|---|---|
-| `t_us` | Tick time, Brain microseconds |
-| `board_open`, `board_fresh`, `board_restarted`, `board_frames`, `board_dropped` | Control board link |
-| `tw0` to `tw7` | Encoder counts by board connector |
-| `imu_rotation`, `imu_pitch`, `imu_roll`, `imu_gyro_*`, `imu_accel_*` | IMU sample |
-| `x`, `y`, `heading`, `pitch`, `roll` | The published pose |
-| `set_x`, `set_y`, `set_heading` | A `setPose()` that took effect before this tick |
-
-An empty cell means no reading. Rows are written twice a second from a low
-priority task, so the Localizer never waits on the card. If the card falls
-behind for more than 2.5 s, rows are dropped and counted. At 100 Hz a two
-minute run is about 3 MB.
 
 ## Faults
 
@@ -215,5 +176,4 @@ ctest --test-dir build-locagatr --output-on-failure
 
 ## Status
 
-55 host tests, builds with PROS 4.2.2. Runs on the Override robot; the log is
-not yet run on a Brain.
+44 host tests, builds with PROS 4.2.2. Runs on the Override robot.

@@ -5,7 +5,6 @@
 
 #include <algorithm>
 
-#include "locagatr/log/run_log.h"
 #include "locagatr/report.h"
 #include "pros/rtos.hpp"
 
@@ -21,16 +20,13 @@ constexpr char kTaskName[] = "locagatr";
 
 Localizer::Localizer(const Config& config) : config_(config), pipeline_(config) {}
 
-Localizer::~Localizer() = default;
-
 bool Localizer::start() {
     int expected = 0;
     if (!started_.compare_exchange_strong(expected, 1)) {
         return expected == 1 && start_ok_;
     }
     const bool begun = pipeline_.begin(); // sets the start pose too
-    log_             = std::make_unique<RunLog>();
-    const bool task_ok =pros::c::task_create(&Localizer::taskEntry, this, TASK_PRIORITY_DEFAULT + 1,
+    const bool task_ok = pros::c::task_create(&Localizer::taskEntry, this, TASK_PRIORITY_DEFAULT + 1,
                                               TASK_STACK_DEPTH_DEFAULT, kTaskName) != nullptr;
     if (!task_ok) {
         started_.store(-1);
@@ -38,16 +34,6 @@ bool Localizer::start() {
     start_ok_ = begun && task_ok;
     return start_ok_;
 }
-
-bool Localizer::startLog(const char* name) { return log_ && log_->start(name); }
-
-void Localizer::stopLog() {
-    if (log_) {
-        log_->stop();
-    }
-}
-
-bool Localizer::isLogging() const { return log_ && log_->status().writing; }
 
 Localizer::Snapshot Localizer::snapshot() const {
     Snapshot s;
@@ -86,11 +72,7 @@ void Localizer::setPose(double x, double y, double heading) {
 }
 
 Status Localizer::getStatus() const {
-    Status status = snapshot().status;
-    if (log_) {
-        status.log = log_->status();
-    }
-    return status;
+    return snapshot().status;
 }
 
 std::string Localizer::describe() const { return locagatr::describe(config_, getStatus()); }
@@ -114,14 +96,6 @@ void Localizer::run() {
         }
 
         const Tick tick = pipeline_.tick(pros::micros());
-        if (log_) {
-            LogRow row;
-            row.sensors  = tick.sensors;
-            row.pose     = tick.estimate.pose;
-            row.pose_set = set;
-            row.set      = requested;
-            log_->push(row);
-        }
 
         s.pose            = tick.estimate.pose;
         s.status.sensors  = tick.sensors;
