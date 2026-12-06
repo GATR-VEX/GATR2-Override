@@ -3,7 +3,7 @@
 // on the microSD card, a new file each start. The Localizer task pushes rows;
 // a low priority task writes them twice a second, opening and closing the file
 // each time, so a program stopped mid log loses about the last 0.5 s and
-// nothing else. PROS only: source in pros/log/run_log.cpp.
+// nothing else. PROS only.
 
 #pragma once
 #include <atomic>

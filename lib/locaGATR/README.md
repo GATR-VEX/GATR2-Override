@@ -69,7 +69,7 @@ Robot frame: +x forward, +y left.
 ## Pipeline
 
 Each tick, `rate_hz` times a second, the Localizer task
-([localizer.cpp](pros/localizer.cpp)) calls `Pipeline::tick()`
+([localizer.cpp](src/localizer.cpp)) calls `Pipeline::tick()`
 ([pipeline.cpp](src/pipeline.cpp)):
 
 ```
@@ -200,8 +200,8 @@ Derive from the stage base above, in the same folder:
 `sources/<what>_source.h`, `processors/<what>_processor.h` or
 `estimators/<what>_estimator.h`. A new control board record type is a
 `RecordDecoder` in `control_board_source.h`, passed to its constructor. Source in
-`src/` (`pros/` if it calls PROS), a test in `tests/`, both in
-`CMakeLists.txt`, the source in `lib.mk`. Its settings go in a nested `Config`
+`src/`, a test in `tests/`, the source in `lib.mk`, and in `CMakeLists.txt`
+unless it calls PROS. Its settings go in a nested `Config`
 taken by the constructor. Then add it to the Localizer's `Config`.
 
 ## Host tests

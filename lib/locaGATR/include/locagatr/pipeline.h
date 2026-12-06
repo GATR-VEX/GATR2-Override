@@ -1,6 +1,6 @@
 // pipeline.h
 // The localization loop. The Localizer task calls tick() rate_hz times a
-// second (pros/localizer.cpp). Portable.
+// second (localizer.cpp). Portable.
 //
 //   Tick Pipeline::tick(now_us) {
 //       for (Source* s : sources_)       s->read(t.sensors);              // 1. acquisition

@@ -1,6 +1,5 @@
 // vex_imu_source.h
-// VEX Inertial Sensor. begin() calibrates, about 2 s, robot still. Source in
-// pros/.
+// VEX Inertial Sensor. begin() calibrates, about 2 s, robot still. PROS only.
 
 #pragma once
 #include <cstdint>
