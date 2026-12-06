@@ -20,12 +20,12 @@ Needs GATR2-Electronics next to this repo for the control board link
    ```
 
 2. In `src/localization.cpp`: what is on the robot
-   ([gatr2/robot.h](../gatr2/include/gatr2/robot.h)), each source, processor
-   and estimator with its own settings, then the Localizer:
+   (`locagatr::TrackingWheel`), each source, processor and estimator with its
+   own settings, then the Localizer:
 
    ```cpp
-   const gatr2::TrackingWheel kForwardTrackingWheel{
-       .name = "forward_tracking_wheel", .port = 0, .axis = gatr2::Axis::kForward,
+   const locagatr::TrackingWheel kForwardTrackingWheel{
+       .name = "forward_tracking_wheel", .port = 0, .axis = locagatr::Axis::kForward,
        .counts_per_rev = 2000, .diameter = 1.89, .direction = -1, .offset = 6.73,
    };
    // kSidewaysTrackingWheel the same way
@@ -59,8 +59,8 @@ Needs GATR2-Electronics next to this repo for the control board link
 | `getHeading()` | Degrees counterclockwise from +x, 0 to 360 |
 | `getPitch()`, `getRoll()` | Degrees |
 | `setPose(x, y, heading)` | Sets the pose. Waits about one tick |
-| `getStatus()` | Last tick: raw readings, measurements, estimate, what runs |
-| `describe()` | The status as text |
+| `getStatus()` | Last tick: raw readings, measurements, estimate |
+| `describe()` | The status as text, Brain screen sized |
 
 Any task can call these. Field frame: +x right, +y up on the field diagram.
 Robot frame: +x forward, +y left.
@@ -178,4 +178,4 @@ ctest --test-dir build-locagatr --output-on-failure
 
 ## Status
 
-41 host tests, builds with PROS 4.2.2. Runs on the Override robot.
+40 host tests, builds with PROS 4.2.2. Runs on the Override robot.

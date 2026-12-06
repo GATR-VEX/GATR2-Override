@@ -32,8 +32,7 @@ GATR2_LIB_SRC_locagatr := \
 	$(GATR2_LIB_ROOT)/locaGATR/src/sources/vex_imu_source.cpp
 
 GATR2_LIB_INC_locagatr := \
-	$(GATR2_LIB_ROOT)/locaGATR/include \
-	$(GATR2_LIB_ROOT)/gatr2/include
+	$(GATR2_LIB_ROOT)/locaGATR/include
 
 GATR2_LIB_SRC_navigatr := \
 	$(GATR2_LIB_ROOT)/navigatr/src/Follower.cpp \

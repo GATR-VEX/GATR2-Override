@@ -8,10 +8,6 @@
 Thumbs.db
 desktop.ini
 
-# Secrets
-secrets.local
-*.secret
-
 # PROS kernel files, restored from the local PROS cache, and build output.
 **/firmware/
 **/include/pros/
@@ -19,9 +15,6 @@ secrets.local
 **/.d/
 **project.pros
 
-# PlatformIO
-.pio/
-
-# Host builds (receiver and tests)
+# Host test builds
 build/
 build-*/

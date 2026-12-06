@@ -51,7 +51,6 @@ add_library(locagatr STATIC
 )
 target_include_directories(locagatr PUBLIC
     include
-    ${CMAKE_CURRENT_SOURCE_DIR}/../gatr2/include
     ${GATR2_ELECTRONICS}/brain/locaGATR/include
     ${GATR2_ELECTRONICS}/pico/locaGATR/include
 )

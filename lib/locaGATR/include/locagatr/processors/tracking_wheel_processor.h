@@ -3,13 +3,29 @@
 // name. Totals carry on across a board restart.
 
 #pragma once
+#include <cstdint>
 #include <vector>
 
-#include "locagatr/robot.h"
 #include "locagatr/processors/processor.h"
 
 namespace locagatr
 {
+
+enum class Axis : uint8_t {
+    kForward,  // rolls when the robot drives forward
+    kSideways, // rolls when the robot strafes left
+};
+
+// One tracking wheel. Inches.
+struct TrackingWheel {
+    const char* name           = ""; // its measurement's name
+    uint8_t     port           = 0;  // control board connector, 0 = TW0
+    Axis        axis           = Axis::kForward;
+    double      counts_per_rev = 0;  // decoded counts per wheel turn
+    double      diameter       = 0;
+    int         direction      = 1;  // -1 if it counts down driving forward or strafing left
+    double      offset         = 0;  // forward wheels: left of center. Sideways: ahead of center
+};
 
 class TrackingWheelProcessor : public Processor {
   public:

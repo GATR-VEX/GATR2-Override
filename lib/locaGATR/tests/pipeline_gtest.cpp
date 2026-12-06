@@ -74,7 +74,7 @@ TEST(Pipeline, AcquisitionThenProcessingThenEstimation) {
     ASSERT_TRUE(pipeline.begin());
     EXPECT_TRUE(a.began && b.began);
 
-    const Tick t = pipeline.tick(1000);
+    const Tick t = pipeline.tick();
     EXPECT_EQ(log, (Log{"read a", "read b", "process p1", "process p2", "estimate"}));
     EXPECT_EQ(t.motion.size(), 2u);
     EXPECT_DOUBLE_EQ(*t.motion.find("p2")->forward, 42);
@@ -112,18 +112,7 @@ TEST(Pipeline, StartAndSetPoseReachTheEstimator) {
     Pose p;
     p.y = 7;
     pipeline.setPose(p);
-    EXPECT_DOUBLE_EQ(pipeline.tick(0).estimate.pose.y, 7);
-}
-
-TEST(Pipeline, DtIsTheTimeBetweenTicks) {
-    Log           log;
-    FakeEstimator estimator(log);
-    Config        c;
-    c.estimator = &estimator;
-    Pipeline pipeline(c);
-    pipeline.begin();
-    EXPECT_DOUBLE_EQ(pipeline.tick(5000).sensors.dt, 0);
-    EXPECT_DOUBLE_EQ(pipeline.tick(15000).sensors.dt, 0.010);
+    EXPECT_DOUBLE_EQ(pipeline.tick().estimate.pose.y, 7);
 }
 
 } // namespace
