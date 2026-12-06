@@ -4,6 +4,7 @@
 
 #include "display.h"
 #include "localization.h"
+#include "drive.h"
 
 // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
 constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
@@ -30,12 +31,16 @@ void competition_initialize() {}
 
 void autonomous() {}
 
+
+pros::Controller master(pros::E_CONTROLLER_MASTER);
+
 void opcontrol() {
     uint32_t last_display_ms = 0;
     while (true) {
         if (pros::millis() - last_display_ms >= kDisplayPeriodMs) {
             last_display_ms = pros::millis();
             updateDisplay();
+            mecanumArcadeDrive();
         }
         pros::delay(20);
     }

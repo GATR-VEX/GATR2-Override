@@ -17,6 +17,7 @@ secrets.local
 **/include/pros/
 **/bin/
 **/.d/
+**project.pros
 
 # PlatformIO
 .pio/
