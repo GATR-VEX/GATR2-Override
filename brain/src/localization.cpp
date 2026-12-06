@@ -3,7 +3,6 @@
 
 #include "localization.h"
 
-#include "gatr2/robot.h"
 #include "locagatr/estimators/odometry_estimator.h"
 #include "locagatr/processors/imu_processor.h"
 #include "locagatr/processors/tracking_wheel_processor.h"
@@ -21,20 +20,20 @@ namespace
  * counts_per_rev: 500 PPR, x4 quadrature = 2000. 10 turns read 19996.
  * direction: 1 if the count goes up driving forward, or strafing left for a sideways wheel.
  */
-const gatr2::TrackingWheel kForwardTrackingWheel{
+const locagatr::TrackingWheel kForwardTrackingWheel{
     .name           = "forward_tracking_wheel",
     .port           = 0,
-    .axis           = gatr2::Axis::kForward,
+    .axis           = locagatr::Axis::kForward,
     .counts_per_rev = 2000,
     .diameter       = 1.89,
     .direction      = -1,
     .offset         = 6.73,
 };
 
-const gatr2::TrackingWheel kSidewaysTrackingWheel{
+const locagatr::TrackingWheel kSidewaysTrackingWheel{
     .name           = "sideways_tracking_wheel",
     .port           = 1,
-    .axis           = gatr2::Axis::kSideways,
+    .axis           = locagatr::Axis::kSideways,
     .counts_per_rev = 2000,
     .diameter       = 1.89,
     .direction      = 1,

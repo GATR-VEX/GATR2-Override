@@ -3,8 +3,7 @@
 // TrackingWheelProcessor.
 
 #pragma once
-#include "locagatr/processors/processor.h"
-#include "locagatr/robot.h"
+#include "locagatr/processors/tracking_wheel_processor.h"
 
 namespace locagatr
 {

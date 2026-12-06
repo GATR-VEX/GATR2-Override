@@ -8,7 +8,6 @@
       "intelliSenseMode": "gcc-arm",
       "includePath": [
         "${workspaceFolder}/brain/include",
-        "${workspaceFolder}/lib/gatr2/include",
         "${workspaceFolder}/lib/locaGATR/include",
         "${workspaceFolder}/../GATR2-Electronics/brain/locaGATR/include",
         "${workspaceFolder}/../GATR2-Electronics/pico/locaGATR/include"

@@ -7,7 +7,6 @@ this folder. The control board link is in GATR2-Electronics.
 |---|---|
 | [locaGATR](locaGATR/README.md) | Robot pose: `getPose()`, `getX()` and so on |
 | [navigatr](navigatr/README.md) | Path following: a velocity command toward the next point |
-| [gatr2/robot.h](gatr2/include/gatr2/robot.h) | What is on the robot: tracking wheels |
 
 ## In the PROS project
 
