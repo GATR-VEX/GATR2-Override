@@ -67,7 +67,6 @@ set(LOCAGATR_TEST_SOURCES
     tests/sources/control_board_source_gtest.cpp
     tests/processors/processors_gtest.cpp
     tests/estimators/odometry_estimator_gtest.cpp
-    tests/slot_gtest.cpp
 )
 
 add_executable(locagatr_tests ${LOCAGATR_TEST_SOURCES})

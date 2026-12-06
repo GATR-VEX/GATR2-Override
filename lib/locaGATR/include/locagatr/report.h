@@ -1,13 +1,8 @@
-// report.h
-// The Localizer state as text, one line per stage. Portable.
-//
-//   estimator   odometry: waiting for "sideways_tracking_wheel"
-//   pose        x 12.30 y 0.40 heading 91.2
-
 #pragma once
 #include <string>
 
-#include "locagatr/localizer.h"
+#include "locagatr/config.h"
+#include "locagatr/pipeline.h"
 
 namespace locagatr
 {

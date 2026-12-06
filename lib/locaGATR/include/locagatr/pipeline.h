@@ -1,16 +1,3 @@
-// pipeline.h
-// The localization loop. The Localizer task calls tick() rate_hz times a
-// second (localizer.cpp). Portable.
-//
-//   Tick Pipeline::tick(now_us) {
-//       for (Source* s : sources_)       s->read(t.sensors);              // 1. acquisition
-//       for (Processor* p : processors_) p->process(t.sensors, t.motion); // 2. processing
-//       t.estimate = estimator_->update(t.motion, t.sensors);             // 3. estimation
-//   }
-//
-// Stages: sources/source.h, processors/processor.h, estimators/estimator.h.
-// What runs in each: Config.
-
 #pragma once
 #include <cstdint>
 #include <optional>
@@ -27,6 +14,15 @@ struct Tick {
     SensorMap sensors;
     MotionMap motion;
     Estimate  estimate;
+};
+
+// The last tick, as the Localizer publishes it.
+struct Status {
+    SensorMap sensors;      // raw readings
+    MotionMap motion;       // every measurement
+    Estimate  estimate;     // the published pose
+    uint32_t  ticks    = 0;
+    uint32_t  overruns = 0; // ticks that took longer than 1 / rate_hz
 };
 
 class Pipeline {

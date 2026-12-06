@@ -172,4 +172,4 @@ ctest --test-dir build-locagatr --output-on-failure
 
 ## Status
 
-43 host tests, builds with PROS 4.2.2. Runs on the Override robot.
+41 host tests, builds with PROS 4.2.2. Runs on the Override robot.

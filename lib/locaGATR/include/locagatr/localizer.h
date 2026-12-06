@@ -1,31 +1,16 @@
-// localizer.h
-// The robot pose, from one task running the pipeline. PROS only.
-//
-//   locagatr::Localizer localizer({.sources = ..., .processors = ..., .estimator = &odometry});
-//   void initialize() { localizer.start(); }
-//   double x = localizer.getX();
-
 #pragma once
-#include <atomic>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "locagatr/config.h"
 #include "locagatr/pipeline.h"
-#include "locagatr/slot.h"
+#include "pros/rtos.hpp"
 
 namespace locagatr
 {
 
-// The last tick.
-struct Status {
-    SensorMap sensors;                // raw readings
-    MotionMap motion;                 // every measurement
-    Estimate  estimate;               // the published pose
-    uint32_t  ticks    = 0;
-    uint32_t  overruns = 0; // ticks that took longer than 1 / rate_hz
-};
-
+// Everything public is safe from any task.
 class Localizer {
   public:
     explicit Localizer(const Config& config);
@@ -53,23 +38,22 @@ class Localizer {
     std::string describe() const;
 
   private:
-    struct Snapshot {
-        Pose   pose;
-        Status status;
-    };
-
     static void taskEntry(void* self) { static_cast<Localizer*>(self)->run(); }
     void        run();
-    Snapshot    snapshot() const;
 
-    Config                  config_;
-    Pipeline                pipeline_;
-    Slot<Snapshot>          snapshot_;
-    Slot<Pose>              pose_request_;
-    std::atomic<uint32_t>   pose_applied_{0}; // pose_request_ version published
+    Config   config_;
+    Pipeline pipeline_;
+
+    // Shared with the task, under mutex_.
+    mutable pros::Mutex mutex_;
+    Status              latest_;
+    std::optional<Pose> pose_request_;
+    uint32_t            poses_requested_ = 0;
+    uint32_t            poses_applied_   = 0; // published in latest_
+
     // Set once, by start() in initialize(), before anything else runs.
-    bool                    started_      = false;
-    bool                    task_running_ = false;
+    bool started_      = false;
+    bool task_running_ = false;
 };
 
 } // namespace locagatr

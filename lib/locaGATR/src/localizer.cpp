@@ -4,9 +4,10 @@
 #include "locagatr/localizer.h"
 
 #include <algorithm>
+#include <mutex>
+#include <utility>
 
 #include "locagatr/report.h"
-#include "pros/rtos.hpp"
 
 namespace locagatr
 {
@@ -18,7 +19,9 @@ constexpr char kTaskName[] = "locagatr";
 
 } // namespace
 
-Localizer::Localizer(const Config& config) : config_(config), pipeline_(config) {}
+Localizer::Localizer(const Config& config) : config_(config), pipeline_(config) {
+    latest_.estimate.pose = config.start_pose; // until the first tick
+}
 
 bool Localizer::start() {
     if (started_) {
@@ -34,15 +37,11 @@ bool Localizer::start() {
     return task_running_;
 }
 
-Localizer::Snapshot Localizer::snapshot() const {
-    Snapshot s;
-    if (!snapshot_.load(s)) {
-        s.pose = config_.start_pose;
-    }
-    return s;
+Pose Localizer::getPose() const {
+    std::lock_guard lock(mutex_);
+    return latest_.estimate.pose;
 }
 
-Pose   Localizer::getPose() const { return snapshot().pose; }
 double Localizer::getX() const { return getPose().x; }
 double Localizer::getY() const { return getPose().y; }
 double Localizer::getHeading() const { return getPose().heading; }
@@ -50,14 +49,23 @@ double Localizer::getPitch() const { return getPose().pitch; }
 double Localizer::getRoll() const { return getPose().roll; }
 
 void Localizer::setPose(const Pose& pose) {
-    pose_request_.store(pose);
+    uint32_t ticket = 0;
+    {
+        std::lock_guard lock(mutex_);
+        pose_request_ = pose;
+        ticket        = ++poses_requested_;
+    }
     if (!task_running_) {
         return; // the task takes it when it starts
     }
-    const uint32_t version  = pose_request_.version();
     const uint32_t deadline = pros::millis() + 4 * 1000 / std::max<uint32_t>(1, config_.rate_hz) + 5;
-    while (static_cast<int32_t>(pose_applied_.load() - version) < 0 &&
-           static_cast<int32_t>(deadline - pros::millis()) > 0) {
+    while (static_cast<int32_t>(deadline - pros::millis()) > 0) {
+        {
+            std::lock_guard lock(mutex_);
+            if (poses_applied_ >= ticket) {
+                return;
+            }
+        }
         pros::delay(1);
     }
 }
@@ -71,38 +79,45 @@ void Localizer::setPose(double x, double y, double heading) {
 }
 
 Status Localizer::getStatus() const {
-    return snapshot().status;
+    std::lock_guard lock(mutex_);
+    return latest_;
 }
 
 std::string Localizer::describe() const { return locagatr::describe(config_, getStatus()); }
 
 void Localizer::run() {
     const uint32_t period_ms = std::max<uint32_t>(1, 1000 / std::max<uint32_t>(1, config_.rate_hz));
-    uint32_t       seen      = 0; // pose_request_ version applied; 0 = none stored
-    Snapshot       s;
+    uint32_t       ticks     = 0;
+    uint32_t       overruns  = 0;
 
     uint32_t next = pros::millis();
     while (true) {
-        const uint32_t version = pose_request_.version();
-        Pose           requested;
-        const bool     set = version != seen && pose_request_.load(requested);
-        if (set) {
-            pipeline_.setPose(requested);
-            seen = version;
+        std::optional<Pose> request;
+        uint32_t            requested = 0;
+        {
+            std::lock_guard lock(mutex_);
+            request   = std::exchange(pose_request_, std::nullopt);
+            requested = poses_requested_;
+        }
+        if (request) {
+            pipeline_.setPose(*request);
         }
 
         const auto tick = pipeline_.tick(pros::micros());
-
-        s.pose            = tick.estimate.pose;
-        s.status.sensors  = tick.sensors;
-        s.status.motion   = tick.motion;
-        s.status.estimate = tick.estimate;
-        ++s.status.ticks;
+        ++ticks;
         if (pros::millis() - next > period_ms) {
-            ++s.status.overruns;
+            ++overruns;
         }
-        snapshot_.store(s);
-        pose_applied_.store(seen);
+
+        {
+            std::lock_guard lock(mutex_);
+            latest_.sensors  = tick.sensors;
+            latest_.motion   = tick.motion;
+            latest_.estimate = tick.estimate;
+            latest_.ticks    = ticks;
+            latest_.overruns = overruns;
+            poses_applied_   = requested;
+        }
 
         pros::c::task_delay_until(&next, period_ms);
     }
