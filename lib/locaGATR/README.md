@@ -59,8 +59,8 @@ Needs GATR2-Electronics next to this repo for the control board link
 | `getHeading()` | Degrees counterclockwise from +x, 0 to 360 |
 | `getPitch()`, `getRoll()` | Degrees |
 | `setPose(x, y, heading)` | Sets the pose. Waits about one tick |
-| `getStatus()` | Last tick: raw readings, measurements, estimate, what runs |
-| `describe()` | The status as text |
+| `getStatus()` | Last tick: raw readings, measurements, estimate |
+| `describe()` | The status as text, Brain screen sized |
 
 Any task can call these. Field frame: +x right, +y up on the field diagram.
 Robot frame: +x forward, +y left.
