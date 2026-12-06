@@ -164,12 +164,11 @@ Estimate OdometryEstimator::update(const MotionMap& motion, const SensorMap&) {
             const double left    = meanChange(config_.lateral, now_.lateral, last_->lateral,
                                               now_.lateral_offset, -1.0, turn);
 
-            e.motion = BodyMotion{forward, left, degrees(turn)};
             Pose from;
             from.x        = x_;
             from.y        = y_;
             from.heading  = degrees(advanced_at_);
-            const auto to = advance(from, e.motion);
+            const auto to = advance(from, BodyMotion{forward, left, degrees(turn)});
             x_            = to.x;
             y_            = to.y;
         }

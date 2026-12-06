@@ -7,8 +7,6 @@
 #include <cstdint>
 #include <optional>
 
-#include "locagatr/types.h"
-
 namespace locagatr
 {
 
@@ -20,11 +18,9 @@ using EncoderCount  = std::optional<int32_t>;
 using EncoderCounts = std::array<EncoderCount, kBoardPorts>; // by board connector
 
 struct ImuSample {
-    double  rotation = 0; // deg counterclockwise since calibration, unwrapped
-    double  pitch    = 0; // deg
-    double  roll     = 0; // deg
-    Vector3 gyro;         // deg/s, sensor axes as PROS reports them
-    Vector3 accel;        // g, sensor axes as PROS reports them
+    double rotation = 0; // deg counterclockwise since calibration, unwrapped
+    double pitch    = 0; // deg
+    double roll     = 0; // deg
 };
 
 struct BoardStatus {
@@ -40,8 +36,6 @@ struct BoardStatus {
 
 // Every raw reading this tick, each source filling its own fields.
 struct SensorMap {
-    uint64_t                 time_us = 0;
-    double                   dt      = 0; // s since the previous tick; 0 on the first
     BoardStatus              board;
     EncoderCounts            encoder_counts{};
     std::optional<ImuSample> imu;

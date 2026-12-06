@@ -15,12 +15,6 @@ struct Pose {
     double roll    = 0; // deg, from the IMU
 };
 
-struct Vector3 {
-    double x = 0;
-    double y = 0;
-    double z = 0;
-};
-
 // Robot frame motion over one tick, along the arc.
 struct BodyMotion {
     double forward = 0; // in

@@ -124,7 +124,6 @@ TEST(OdometryEstimator, DrivesStraight) {
     robot.move(10, 0, 0);
     const Estimate e = s.estimator.update(robot.motion(), SensorMap{});
     EXPECT_NEAR(e.pose.x, 10, 1e-9);
-    EXPECT_NEAR(e.motion.forward, 10, 1e-9);
 }
 
 TEST(OdometryEstimator, TurnInPlaceStaysPut) {

@@ -10,9 +10,8 @@ namespace locagatr
 {
 
 struct Estimate {
-    Pose       pose;
-    BodyMotion motion;           // this tick
-    bool       tracking = false; // had every measurement it needs this tick
+    Pose pose;
+    bool tracking = false; // had every measurement it needs this tick
     // The chosen measurement it did not get this tick, by name.
     const char* missing = nullptr;
 };

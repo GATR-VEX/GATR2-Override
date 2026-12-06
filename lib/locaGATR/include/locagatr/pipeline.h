@@ -1,6 +1,5 @@
 #pragma once
 #include <cstdint>
-#include <optional>
 
 #include "locagatr/config.h"
 #include "locagatr/estimators/estimator.h"
@@ -37,14 +36,13 @@ class Pipeline {
     bool begin();
 
     // Valid until the next tick().
-    const Tick& tick(uint64_t now_us);
+    const Tick& tick();
 
     void setPose(const Pose& pose);
 
   private:
-    Config                  config_;
-    Tick                    tick_; // reused, so a tick does not allocate
-    std::optional<uint64_t> previous_us_;
+    Config config_;
+    Tick   tick_; // reused, so a tick does not allocate
 };
 
 } // namespace locagatr
