@@ -11,13 +11,34 @@
 #include <utility>
 #include <vector>
 
+#include "brainlink/wire.h"
 #include "locagatr/link.h"
 #include "locagatr/sources/source.h"
-#include "locagatr/sources/decoders/encoder_count_decoder.h"
-#include "locagatr/sources/decoders/record_decoder.h"
+#include "records/encoder.h"
 
 namespace locagatr
 {
+
+// One control board record type into the SensorMap.
+class RecordDecoder {
+  public:
+    virtual ~RecordDecoder() = default;
+    virtual uint8_t sensorType() const = 0;
+    virtual void    decode(const brainlink::Record& record, SensorMap& sensors) const = 0;
+};
+
+// Encoder records to SensorMap::encoder_counts, by board connector. The default.
+class EncoderCountDecoder : public RecordDecoder {
+  public:
+    uint8_t sensorType() const override { return records::encoder::kSensorType; }
+
+    void decode(const brainlink::Record& record, SensorMap& sensors) const override {
+        if (record.port < kBoardPorts) {
+            sensors.encoder_counts[record.port] =
+                records::encoder::read(record.data.data(), record.size);
+        }
+    }
+};
 
 class ControlBoardSource : public Source {
   public:

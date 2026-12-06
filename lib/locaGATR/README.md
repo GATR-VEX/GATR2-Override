@@ -86,7 +86,6 @@ wheels, the measurements to use. No estimator: the pose holds.
 | Stage | Base | Implementations |
 |---|---|---|
 | Sources | [sources/source.h](include/locagatr/sources/source.h) | `VexImuSource`, `ControlBoardSource` |
-| Control board decoders | [sources/decoders/record_decoder.h](include/locagatr/sources/decoders/record_decoder.h) | `EncoderCountDecoder` (default) |
 | Processors | [processors/processor.h](include/locagatr/processors/processor.h) | `TrackingWheelProcessor`, `WheelPairProcessor`, `ImuProcessor` |
 | Estimator | [estimators/estimator.h](include/locagatr/estimators/estimator.h) | `OdometryEstimator` |
 
@@ -198,8 +197,9 @@ arrived and keeps the newest frame. `overruns` counts slow ticks.
 ## Adding an implementation
 
 Derive from the stage base above, in the same folder:
-`sources/<what>_source.h`, `sources/decoders/<what>_decoder.h`,
-`processors/<what>_processor.h` or `estimators/<what>_estimator.h`. Source in
+`sources/<what>_source.h`, `processors/<what>_processor.h` or
+`estimators/<what>_estimator.h`. A new control board record type is a
+`RecordDecoder` in `control_board_source.h`, passed to its constructor. Source in
 `src/` (`pros/` if it calls PROS), a test in `tests/`, both in
 `CMakeLists.txt`, the source in `lib.mk`. Its settings go in a nested `Config`
 taken by the constructor. Then add it to the Localizer's `Config`.
