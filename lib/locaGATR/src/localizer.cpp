@@ -83,7 +83,10 @@ Status Localizer::getStatus() const {
     return latest_;
 }
 
-std::string Localizer::describe() const { return locagatr::describe(config_, getStatus()); }
+std::string Localizer::describe() const {
+    const auto text = locagatr::describe(config_, getStatus());
+    return task_running_ ? text : "localizer did not start\n" + text;
+}
 
 void Localizer::run() {
     const uint32_t period_ms = std::max<uint32_t>(1, 1000 / std::max<uint32_t>(1, config_.rate_hz));

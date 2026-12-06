@@ -34,7 +34,8 @@ class Localizer {
 
     Status getStatus() const;
 
-    // Status as text, see report.h.
+    // Status as text for the Brain screen, see report.h. Starts with "localizer
+    // did not start" when it is not running.
     std::string describe() const;
 
   private:
