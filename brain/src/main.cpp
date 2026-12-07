@@ -4,6 +4,7 @@
 
 #include "localization.h"
 #include "navigatr/Follower.hpp"
+#include "drive.h"
 
 // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
 constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
@@ -28,6 +29,9 @@ void competition_initialize() {}
 
 void autonomous() {}
 
+
+pros::Controller master(pros::E_CONTROLLER_MASTER);
+
 void opcontrol() {
     uint32_t last_screen_ms = 0;
     while (true) {
@@ -44,6 +48,8 @@ void opcontrol() {
                                 pose.roll);
             pros::screen::print(pros::E_TEXT_MEDIUM, 3, "fwd %7.1f  left %7.1f  turn %7.1f",
                                 velocity.forward, velocity.left, velocity.turn);
+
+        mecanumArcadeDrive();
         }
         pros::delay(20);
     }
