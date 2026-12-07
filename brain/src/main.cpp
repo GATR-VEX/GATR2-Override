@@ -37,8 +37,6 @@ void opcontrol() {
     while (true) {
         if (pros::millis() - last_screen_ms >= kScreenPeriodMs) {
             last_screen_ms = pros::millis();
-            showReport();
-            mecanumArcadeDrive();
 
             const auto pose     = localizer.getPose();     // x, y in; heading, pitch, roll deg
             const auto velocity = localizer.getVelocity(); // forward, left in/s; turn deg/s
@@ -50,6 +48,8 @@ void opcontrol() {
                                 pose.roll);
             pros::screen::print(pros::E_TEXT_MEDIUM, 3, "fwd %7.1f  left %7.1f  turn %7.1f",
                                 velocity.forward, velocity.left, velocity.turn);
+
+        mecanumArcadeDrive();
         }
         pros::delay(20);
     }
