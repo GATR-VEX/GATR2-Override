@@ -120,7 +120,7 @@ locagatr::OdometryEstimator odometry({
 ## Status text
 
 `describe()`, one line each, no wider than the Brain screen (48 characters).
-main.cpp shows it there every 100 ms and prints it to the terminal at start.
+main.cpp prints it to the terminal at start.
 
 ```
 x 12.30  y 0.40  h 91.2

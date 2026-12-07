@@ -13,6 +13,7 @@ desktop.ini
 **/include/pros/
 **/bin/
 **/.d/
+**project.pros
 
 # Host test builds
 build/

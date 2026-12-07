@@ -1,21 +1,22 @@
 {
-  "configurations": [
-    {
-      "name": "Robot (PROS)",
-      "compilerPath": "${env:APPDATA}/Code/User/globalStorage/sigbots.pros/install/pros-toolchain-windows/usr/bin/arm-none-eabi-g++.exe",
-      "cStandard": "gnu17",
-      "cppStandard": "gnu++20",
-      "intelliSenseMode": "gcc-arm",
-      "includePath": [
-        "${workspaceFolder}/brain/include",
-        "${workspaceFolder}/lib/locaGATR/include",
-        "${workspaceFolder}/../GATR2-Electronics/brain/locaGATR/include",
-        "${workspaceFolder}/../GATR2-Electronics/pico/locaGATR/include"
-      ],
-      "defines": [
-        "_PROS_KERNEL_SUPPRESS_LLEMU_WARNING"
-      ]
-    }
-  ],
-  "version": 4
+    "configurations": [
+        {
+            "name": "Robot (PROS)",
+            "compilerPath": "${env:APPDATA}/Code/User/globalStorage/sigbots.pros/install/pros-toolchain-windows/usr/bin/arm-none-eabi-g++.exe",
+            "cStandard": "gnu17",
+            "cppStandard": "gnu++20",
+            "intelliSenseMode": "gcc-arm",
+            "includePath": [
+                "${workspaceFolder}/brain/include",
+                "${workspaceFolder}/lib/locaGATR/include",
+                "${workspaceFolder}/../GATR2-Electronics/brain/locaGATR/include",
+                "${workspaceFolder}/../GATR2-Electronics/pico/locaGATR/include",
+                "${workspaceFolder}/lib/navigatr/include"
+            ],
+            "defines": [
+                "_PROS_KERNEL_SUPPRESS_LLEMU_WARNING"
+            ]
+        }
+    ],
+    "version": 4
 }
