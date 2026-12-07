@@ -22,4 +22,11 @@ struct BodyMotion {
     double turn    = 0; // deg counterclockwise
 };
 
+// Robot frame speed, same axes as BodyMotion.
+struct Velocity {
+    double forward = 0; // in/s
+    double left    = 0; // in/s
+    double turn    = 0; // deg/s counterclockwise
+};
+
 } // namespace locagatr

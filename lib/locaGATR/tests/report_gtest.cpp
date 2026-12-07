@@ -49,9 +49,11 @@ TEST(Report, SaysWhatItSees) {
     sample.pitch                = 0.4;
     sample.roll                 = -0.1;
     s.sensors.imu               = sample;
+    s.velocity                  = Velocity{24.0, -1.5, 5.25};
 
     const std::string text = describe(c, s);
     EXPECT_TRUE(has(text, "x 12.50")) << text;
+    EXPECT_TRUE(has(text, "speed fwd 24.0  left -1.5  turn 5.2")) << text;
     EXPECT_TRUE(has(text, "odometry waiting for sideways")) << text;
     EXPECT_TRUE(has(text, "board silent")) << text;
     EXPECT_TRUE(has(text, "TW0 1234  TW2 -87\n")) << text;
@@ -68,6 +70,7 @@ TEST(Report, FitsTheBrainScreen) {
         count = -1234567;
     }
     s.motion.add("sideways_tracking_wheel").lateral = -1234.56;
+    s.velocity                                     = Velocity{-123.4, -123.4, -1234.5};
     const auto  text  = describe(Config{}, s);
     std::size_t start = 0;
     while (start < text.size()) {
