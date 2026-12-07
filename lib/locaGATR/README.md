@@ -58,6 +58,7 @@ Needs GATR2-Electronics next to this repo for the control board link
 | `getX()`, `getY()` | Inches |
 | `getHeading()` | Degrees counterclockwise from +x, 0 to 360 |
 | `getPitch()`, `getRoll()` | Degrees |
+| `getVelocity()` | Robot frame: forward and left in/s, turn deg/s counterclockwise |
 | `setPose(x, y, heading)` | Sets the pose. Waits about one tick |
 | `getStatus()` | Last tick: raw readings, measurements, estimate |
 | `describe()` | The status as text, Brain screen sized |
@@ -119,10 +120,11 @@ locagatr::OdometryEstimator odometry({
 ## Status text
 
 `describe()`, one line each, no wider than the Brain screen (48 characters).
-main.cpp shows it there every 100 ms and prints it to the terminal at start.
+main.cpp prints it to the terminal at start.
 
 ```
 x 12.30  y 0.40  h 91.2
+speed fwd 24.0  left 0.0  turn 5.2
 odometry waiting for sideways_tracking_wheel
 board streaming  412 frames  0 dropped
 TW0 1234  TW1 87
@@ -178,4 +180,4 @@ ctest --test-dir build-locagatr --output-on-failure
 
 ## Status
 
-40 host tests, builds with PROS 4.2.2. Runs on the Override robot.
+43 host tests, builds with PROS 4.2.2. Runs on the Override robot.

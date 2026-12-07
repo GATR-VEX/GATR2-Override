@@ -48,6 +48,11 @@ double Localizer::getHeading() const { return getPose().heading; }
 double Localizer::getPitch() const { return getPose().pitch; }
 double Localizer::getRoll() const { return getPose().roll; }
 
+Velocity Localizer::getVelocity() const {
+    std::lock_guard lock(mutex_);
+    return latest_.velocity;
+}
+
 void Localizer::setPose(const Pose& pose) {
     uint32_t ticket = 0;
     {
@@ -106,7 +111,7 @@ void Localizer::run() {
             pipeline_.setPose(*request);
         }
 
-        const auto& tick = pipeline_.tick();
+        const auto& tick = pipeline_.tick(pros::micros());
         ++ticks;
         if (pros::millis() - next > period_ms) {
             ++overruns;
@@ -117,6 +122,7 @@ void Localizer::run() {
             latest_.sensors  = tick.sensors;
             latest_.motion   = tick.motion;
             latest_.estimate = tick.estimate;
+            latest_.velocity = tick.velocity;
             latest_.ticks    = ticks;
             latest_.overruns = overruns;
             poses_applied_   = requested;

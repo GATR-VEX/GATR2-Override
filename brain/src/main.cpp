@@ -1,10 +1,8 @@
 #include "main.h"
 
 #include <cstdio>
-#include <string_view>
 
 #include "localization.h"
-#include "locagatr/report.h"
 #include "navigatr/Follower.hpp"
 #include "drive.h"
 
@@ -14,43 +12,15 @@ constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
 // Brain screen refresh.
 constexpr uint32_t kScreenPeriodMs = 100;
 
-namespace
-{
-
-// Padded so a shorter line covers the last one.
-void screenLine(int line, std::string_view text) {
-    pros::screen::print(pros::E_TEXT_MEDIUM, line, "%-*.*s", locagatr::kReportWidth,
-                        static_cast<int>(text.size()), text.data());
-}
-
-// The localizer report on the Brain screen, a line each.
-void showReport() {
-    static int shown = 0; // lines last time, cleared if this one is shorter
-
-    const auto       report = localizer.describe();
-    std::string_view text   = report;
-    int              line   = 0;
-    while (!text.empty()) {
-        const auto end = text.find('\n');
-        screenLine(line++, text.substr(0, end));
-        text.remove_prefix(end == std::string_view::npos ? text.size() : end + 1);
-    }
-    for (int blank = line; blank < shown; ++blank) {
-        screenLine(blank, "");
-    }
-    shown = line;
-}
-
-} // namespace
-
 void initialize() {
-    screenLine(0, "IMU calibrating, keep still");
+    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "IMU calibrating, keep still");
 
-    localizer.start(); // about 2 s
+    const bool started = localizer.start(); // about 2 s
     std::printf("%s\n", localizer.describe().c_str());
     localizer.setPose(kStartPose); // place the robot there before running
 
-    showReport();
+    const char* state = started ? "localizer running" : "localizer did not start, see terminal";
+    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", state);
 }
 
 void disabled() {}
@@ -69,6 +39,17 @@ void opcontrol() {
             last_screen_ms = pros::millis();
             showReport();
             mecanumArcadeDrive();
+
+            const auto pose     = localizer.getPose();     // x, y in; heading, pitch, roll deg
+            const auto velocity = localizer.getVelocity(); // forward, left in/s; turn deg/s
+
+            // Fixed widths, so a shorter number covers the last one.
+            pros::screen::print(pros::E_TEXT_MEDIUM, 1, "x %8.2f  y %8.2f  h %6.1f", pose.x, pose.y,
+                                pose.heading);
+            pros::screen::print(pros::E_TEXT_MEDIUM, 2, "pitch %6.1f  roll %6.1f", pose.pitch,
+                                pose.roll);
+            pros::screen::print(pros::E_TEXT_MEDIUM, 3, "fwd %7.1f  left %7.1f  turn %7.1f",
+                                velocity.forward, velocity.left, velocity.turn);
         }
         pros::delay(20);
     }
