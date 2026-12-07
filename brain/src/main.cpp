@@ -4,6 +4,8 @@
 
 #include "localization.h"
 #include "drive.h"
+#include "subsystems/wrist.h"
+#include "subsystems/endEffector.h"
 
 // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
 constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
@@ -20,6 +22,9 @@ void initialize() {
 
     const char* state = started ? "localizer running" : "localizer did not start, see terminal";
     pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", state);
+
+    wristMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    endEffectorScore.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 }
 
 void disabled() {}
@@ -48,8 +53,12 @@ void opcontrol() {
             pros::screen::print(pros::E_TEXT_MEDIUM, 3, "fwd %7.1f  left %7.1f  turn %7.1f",
                                 velocity.forward, velocity.left, velocity.turn);
 
-        mecanumArcadeDrive();
+        
         }
+        manualWristControl();
+        mecanumArcadeDrive();
+        manualEndEffectorControl();
+        
         pros::delay(20);
     }
 }

@@ -11,9 +11,9 @@ pros::MotorGroup backLeft({1,-4});
 
 void mecanumArcadeDrive()
 {
-    int forward = master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
-    int sideways = master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y);
-    int rotate = master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_X);
+    int forward = master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
+    int sideways = master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_X);
+    int rotate = master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
 
     frontRight.move(forward-sideways-rotate);
     frontLeft.move(forward+sideways+rotate);
