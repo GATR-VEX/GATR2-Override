@@ -1,0 +1,11 @@
+CompileFlags:
+  Compiler: /usr/bin/arm-none-eabi-g++
+  Add:
+    - -std=gnu++20
+    - -Ibrain/include
+    - -Ilib/core/include
+    - -Ilib/locaGATR/include
+    - -Ilib/naviGATR/include
+    - -I../GATR2-Electronics/brain/locaGATR/include
+    - -I../GATR2-Electronics/pico/locaGATR/include
+    - -D_PROS_KERNEL_SUPPRESS_LLEMU_WARNING

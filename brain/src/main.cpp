@@ -3,7 +3,6 @@
 #include <cstdio>
 
 #include "localization.h"
-#include "navigatr/Follower.hpp"
 #include "drive.h"
 
 // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
