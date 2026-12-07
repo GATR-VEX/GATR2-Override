@@ -34,23 +34,11 @@ GATR2_LIB_SRC_locagatr := \
 GATR2_LIB_INC_locagatr := \
 	$(GATR2_LIB_ROOT)/locaGATR/include
 
-GATR2_LIB_SRC_navigatr := \
-	$(GATR2_LIB_ROOT)/navigatr/src/Follower.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/controller/Controllers.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/controller/HeadingProfile.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/controller/MotionConstraints.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/geometry/LineSegment.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/geometry/Pose2d.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/geometry/Rotation2d.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/geometry/Translation2d.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/geometry/Vector.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/kinematics/ChassisAccelerations.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/kinematics/ChassisVelocities.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/trajectory/Trajectory.cpp \
-	$(GATR2_LIB_ROOT)/navigatr/src/trajectory/TrajectoryTracker.cpp
+GATR2_LIB_SRC_core := \
+	$(GATR2_LIB_ROOT)/core/src/math/geometry/Transform.cpp
 
-GATR2_LIB_INC_navigatr := \
-	$(GATR2_LIB_ROOT)/navigatr/include
+GATR2_LIB_INC_core := \
+	$(GATR2_LIB_ROOT)/core/include
 
 GATR2_LIB_SRC := $(foreach lib,$(GATR2_LIBS),$(GATR2_LIB_SRC_$(lib)))
 GATR2_LIB_OBJ := $(patsubst $(GATR2_LIB_ROOT)/%,$(BINDIR)/lib/%.o,$(GATR2_LIB_SRC))
