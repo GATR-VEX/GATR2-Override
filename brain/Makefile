@@ -23,7 +23,7 @@ CXX_STANDARD:=gnu++20
 
 # Libraries from ../lib (lib/lib.mk).
 GATR2_LIB_ROOT ?= ../lib
-GATR2_LIBS := locagatr navigatr
+GATR2_LIBS := locagatr navigatr core
 
 # GATR2 board libraries, compiled in place from the GATR2-Electronics checkout
 # next to this repository by its brain/gatr2_brain.mk.
