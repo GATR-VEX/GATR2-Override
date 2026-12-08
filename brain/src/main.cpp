@@ -6,6 +6,7 @@
 #include "drive.h"
 #include "subsystems/wrist.h"
 #include "subsystems/endEffector.h"
+#include "scoreMacros.h"
 
 // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
 constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
@@ -23,8 +24,8 @@ void initialize() {
     const char* state = started ? "localizer running" : "localizer did not start, see terminal";
     pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", state);
 
-    wristMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-    endEffectorScore.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    //wristMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD); //This One isnt Needed Anymore Since PID's Control It
+    //endEffectorSpin.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD); //Removes Most of Weird Differential Effect, but having disabled allows for shenanagins on the field
 }
 
 void disabled() {}
@@ -55,10 +56,11 @@ void opcontrol() {
 
         
         }
-        manualWristControl();
         mecanumArcadeDrive();
         manualEndEffectorControl();
-        
+        displayPositions();
+        macroCheck();
+
         pros::delay(20);
     }
 }
