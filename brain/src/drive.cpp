@@ -3,10 +3,10 @@
 #include "main.h"
 //3 left lift back, 8 left lift front
 
-pros::MotorGroup frontRight({10,-6});
-pros::MotorGroup frontLeft({5,-9});
-pros::MotorGroup backRight({-2,7});
-pros::MotorGroup backLeft({1,-4});
+pros::MotorGroup frontRight({-10,6});
+pros::MotorGroup frontLeft({-5,9});
+pros::MotorGroup backRight({2,-7});
+pros::MotorGroup backLeft({-1,4});
 
 
 void mecanumArcadeDrive()
@@ -15,10 +15,10 @@ void mecanumArcadeDrive()
     int sideways = master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_X);
     int rotate = master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
 
-    frontRight.move(forward-sideways-rotate);
-    frontLeft.move(forward+sideways+rotate);
-    backRight.move(forward+sideways-rotate);
-    backLeft.move(forward-sideways+rotate);
+    frontRight.move(forward-sideways+rotate);
+    frontLeft.move(forward+sideways-rotate);
+    backRight.move(forward+sideways+rotate);
+    backLeft.move(forward-sideways-rotate);
 }
 
 void tankNormalDrive()

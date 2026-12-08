@@ -29,7 +29,5 @@ void manualWristControl()
     }
         wristMotors.move_absolute(holdPosition, 60);
     }
-
-    
 }
     
