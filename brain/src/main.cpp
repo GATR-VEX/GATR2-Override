@@ -5,6 +5,7 @@
 #include "localization.h"
 #include "drive.h"
 #include "subsystems/wrist.h"
+#include "subsystems/elevator.h"
 #include "subsystems/endEffector.h"
 #include "scoreMacros.h"
 
@@ -24,8 +25,10 @@ void initialize() {
     const char* state = started ? "localizer running" : "localizer did not start, see terminal";
     pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", state);
 
-    //wristMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD); //This One isnt Needed Anymore Since PID's Control It
-    //endEffectorSpin.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD); //Removes Most of Weird Differential Effect, but having disabled allows for shenanagins on the field
+    elevator::rightMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    elevator::leftMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    endEffectorSpin.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD); //Removes Most of Weird Differential Effect, but having disabled allows for shenanagins on the field
+    endEffectorScore.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 }
 
 void disabled() {}
@@ -60,6 +63,7 @@ void opcontrol() {
         manualEndEffectorControl();
         displayPositions();
         macroCheck();
+        elevator::periodic();
 
         pros::delay(20);
     }
