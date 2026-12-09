@@ -12,7 +12,7 @@ pros::Motor endEffectorSpin(
 int endHoldPosition = 0;
 int endIsHeld = false;
 int spinFlipValue = 225; //Mathematically Correct Degrees To Spin Motor for a 180 Flip of End Effector
-int spinFlipOffest = 6; //Offset for Mechanical Reasons, Number Can be Adjusted, determined from Trial and Error
+int spinFlipOffest = 0; //Offset for Mechanical Reasons, Number Can be Adjusted, determined from Trial and Error
 int previousValue = 1000; //Just Needs to Be Far From 0 Originally
 int flipExcess = 0;
 
