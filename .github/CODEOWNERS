@@ -1,0 +1,19 @@
+# One approving review from an owner of each changed path is required.
+
+# Everything else
+*                               @Edison-LaraBojay @bradywarner
+
+# Build, CI, and this file.
+/.github/                       @Edison-LaraBojay
+/brain/Makefile                 @Edison-LaraBojay
+/brain/common.mk                @Edison-LaraBojay
+/lib/lib.mk                     @Edison-LaraBojay
+
+# Localization.
+/lib/locaGATR/                  @Edison-LaraBojay
+/brain/include/localization.h   @Edison-LaraBojay
+/brain/src/localization.cpp     @Edison-LaraBojay
+
+# Path planning.
+/lib/core/                      @ultimatehecker @Edison-LaraBojay
+/lib/naviGATR/                  @ultimatehecker @Edison-LaraBojay
