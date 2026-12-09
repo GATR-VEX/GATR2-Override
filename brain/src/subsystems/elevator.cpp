@@ -2,8 +2,15 @@
 #include "main.h"
 
 namespace elevator {
-    pros::MotorGroup leftMotors({12, -11});
-	pros::MotorGroup rightMotors({-8, 3});
+    pros::MotorGroup leftMotors(
+        {12, -11},
+        pros::v5::MotorGears::blue,
+        pros::v5::MotorUnits::degrees);
+
+    pros::MotorGroup rightMotors(
+        {-8, 3},
+        pros::v5::MotorGears::blue,
+        pros::v5::MotorUnits::degrees);
 
     //Runs In Main initialize(), Sets Motor Positions to 0
     void initialize(){

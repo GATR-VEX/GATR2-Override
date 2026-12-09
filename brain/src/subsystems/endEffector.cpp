@@ -2,7 +2,10 @@
 #include "main.h"
 #include "subsystems/wrist.h"
 
-pros::Motor endEffectorScore({17});
+pros::Motor endEffectorScore(17,
+    pros::v5::MotorGears::green,
+    pros::v5::MotorUnits::degrees);
+    
 pros::Motor endEffectorSpin(
     18,
     pros::v5::MotorGears::green,

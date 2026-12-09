@@ -2,7 +2,12 @@
 #include "main.h"
 
 
-pros::MotorGroup wristMotors({-19,20});
+pros::MotorGroup wristMotors(
+    {-19, 20},
+    pros::v5::MotorGears::red,
+    pros::v5::MotorUnits::degrees
+);
+
 
 int setPoint_Wrist = 0;
 bool isHeld = false;
