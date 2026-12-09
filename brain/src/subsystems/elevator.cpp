@@ -20,13 +20,13 @@ namespace elevator {
 
     //Sets Position of Lift Absolute
     void set_position(double position){
-        leftMotors.move_absolute(position, 127);
-        rightMotors.move_absolute(position, 127);
+        leftMotors.move_absolute(position, 500);
+        rightMotors.move_absolute(position, 500);
     }
     //Sets Position of Lift Absolute
     void set_position_relative(double position){
-        leftMotors.move_relative(position, 127);
-        rightMotors.move_relative(position, 127);
+        leftMotors.move_relative(position, 500);
+        rightMotors.move_relative(position, 500);
     }
 
     //Had to Overengineer this to Make it non-blocking
@@ -50,11 +50,11 @@ namespace elevator {
                 break;
             case resetState::lowering:
             
-                if (leftMotors.get_position() <= -98 &&
-                rightMotors.get_position() <= -98) {
+                if ((leftMotors.get_position() <= -98 &&
+                rightMotors.get_position() <= -98) || pros::millis() - lowerStartTime >= 1600) {
 
-                leftMotors.move(10); //Speed of 10 Simply Isn't Powerful enough to move the lift so it hard-stops itself
-                rightMotors.move(10);
+                leftMotors.move(20); //Speed of 10 Simply Isn't Powerful enough to move the lift so it hard-stops itself
+                rightMotors.move(20);
 
                 resetStartTime = pros::millis();
 
@@ -62,7 +62,7 @@ namespace elevator {
                 }
                 break;
             case resetState::tensioning:
-                if (pros::millis() - resetStartTime >= 1000) 
+                if (pros::millis() - resetStartTime >= 2000) 
                 {
 
                 leftMotors.move(0);
@@ -82,6 +82,7 @@ void periodic(){
     if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y))
     {
         reset_State = resetState::lowering;
+        lowerStartTime = pros::millis();
         elevator::set_position(-100);
     }
     if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A))
