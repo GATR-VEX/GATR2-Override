@@ -7,6 +7,7 @@
 #include "subsystems/wrist.h"
 #include "subsystems/elevator.h"
 #include "subsystems/endEffector.h"
+#include "subsystems/subsystem.h"
 #include "scoreMacros.h"
 
 // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
@@ -29,6 +30,8 @@ void initialize() {
     elevator::leftMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
     endEffectorSpin.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD); //Removes Most of Weird Differential Effect, but having disabled allows for shenanagins on the field
     endEffectorScore.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+
+    subsystems::initializeAll();
 }
 
 void disabled() {}
@@ -42,6 +45,8 @@ pros::Controller master(pros::E_CONTROLLER_MASTER);
 
 void opcontrol() {
     uint32_t last_screen_ms = 0;
+
+    subsystems::ControllerState input; // the last loop's, to find presses
     while (true) {
         if (pros::millis() - last_screen_ms >= kScreenPeriodMs) {
             last_screen_ms = pros::millis();
@@ -64,6 +69,10 @@ void opcontrol() {
         displayPositions();
         macroCheck();
         elevator::periodic();
+
+        input = subsystems::readController(master, input);
+        subsystems::handleInputAll(input);
+        subsystems::runAll();
 
         pros::delay(20);
     }
