@@ -25,8 +25,6 @@ void initialize() {
     const char* state = started ? "localizer running" : "localizer did not start, see terminal";
     pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", state);
 
-    elevator::rightMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-    elevator::leftMotors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
     endEffectorSpin.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD); //Removes Most of Weird Differential Effect, but having disabled allows for shenanagins on the field
     endEffectorScore.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 }
