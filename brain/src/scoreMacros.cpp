@@ -4,12 +4,8 @@
 #include "subsystems/endEffector.h"
 #include "subsystems/elevator.h"
 #include "main.h"
+#include "subsystems/toggle.h"
 
-pros::Motor toggle(
-    {13}, //13 is Temporary, if having issues you should probably change it back to 20
-    pros::v5::MotorGears::red,
-    pros::v5::MotorUnits::degrees
-);
 
 //Function to Display Position of Motors to Save for a Macro, Works Best When Commenting Out Manual Control and Removing Motors from Hold Brake Mode
 void displayPositions(){
@@ -65,10 +61,10 @@ void macroCheck(){
     }
     if (master.get_digital(pros::E_CONTROLLER_DIGITAL_X))
     {
-        toggle.move(127);
+        toggleMotor.move(127);
     }
     else{
-        toggle.move(0);
+        toggleMotor.move(0);
     }
     
 }
