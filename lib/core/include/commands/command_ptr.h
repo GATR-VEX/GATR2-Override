@@ -1,12 +1,20 @@
 #pragma once
 
-#include <memory>
 #include <functional>
+#include <memory>
 
 class Command;
+class Scheduler;
+class Trigger;
+
 class CommandPtr {
 	private:
 		std::unique_ptr<Command> command;
+
+		friend class Scheduler;
+		friend class Trigger;
+
+		std::shared_ptr<Command> share() &&;
 	public:
 		explicit CommandPtr(std::unique_ptr<Command> command);
 
@@ -14,9 +22,14 @@ class CommandPtr {
 		CommandPtr& operator=(CommandPtr&& other) noexcept;
 		CommandPtr(const CommandPtr&) = delete;
 		CommandPtr& operator=(const CommandPtr&) = delete;
-		Command* get() const;
-		Command* operator->() const;
+
+		Command* get() const &;
+		Command* get() const && = delete;
+		Command* operator->() const &;
+		Command* operator->() const && = delete;
+
 		explicit operator bool() const;
+		void schedule() &&;
 		
 		CommandPtr andThen(CommandPtr other) &&;
 		CommandPtr withTimeout(double seconds) &&;
@@ -24,7 +37,7 @@ class CommandPtr {
 		CommandPtr with(CommandPtr other) &&;
 		CommandPtr race(CommandPtr other) &&;
 		CommandPtr repeatedly() &&;
-		Command asProxy() &&;
+		CommandPtr asProxy() &&;
 
 		~CommandPtr();
 };

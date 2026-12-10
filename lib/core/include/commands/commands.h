@@ -1,9 +1,11 @@
 #pragma once
 
+#include <functional>
 #include <vector>
 #include <utility>
 
 #include "command.h"
+#include "command_ptr.h"
 
 namespace commands {
 	using Action = std::function<void()>;
