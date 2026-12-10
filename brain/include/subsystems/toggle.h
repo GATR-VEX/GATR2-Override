@@ -1,3 +1,4 @@
 #pragma once
+#include "api.h"
 
-extern pros::motor toggleMotor;
+extern pros::Motor toggleMotor;
