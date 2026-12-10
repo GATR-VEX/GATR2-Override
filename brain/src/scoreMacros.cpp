@@ -5,6 +5,12 @@
 #include "subsystems/elevator.h"
 #include "main.h"
 
+pros::Motor toggle(
+    {13}, //13 is Temporary, if having issues you should probably change it back to 20
+    pros::v5::MotorGears::red,
+    pros::v5::MotorUnits::degrees
+);
+
 //Function to Display Position of Motors to Save for a Macro, Works Best When Commenting Out Manual Control and Removing Motors from Hold Brake Mode
 void displayPositions(){
     master.print(0, 0, "W:%.1fS:%.1fL:%.1f", wristMotors.get_position(), endEffectorSpin.get_position(), elevator::leftMotors.get_position(), elevator::rightMotors.get_position());
@@ -29,6 +35,16 @@ void reset()
 
 //Arm Comes Down and Ready to Score a Cone in Low Goal
 void scoreLow(){
+    wristMotors.move_absolute(42, 70);
+    endEffectorSpin.move_absolute(15+flipExcess, 200);
+}
+
+void groundPickup(){ //Level to lower down on cones on the ground
+    wristMotors.move_absolute(120, 70);
+    endEffectorSpin.move_absolute(60+flipExcess, 200);
+}
+
+void matchLoad(){ //Pretty Optimal SetPoints for Matchloading
     wristMotors.move_absolute(120, 70);
     endEffectorSpin.move_absolute(60+flipExcess, 200);
 }
@@ -46,6 +62,13 @@ void macroCheck(){
     if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT))
     {
         scoreLow();
+    }
+    if (master.get_digital(pros::E_CONTROLLER_DIGITAL_X))
+    {
+        toggle.move(127);
+    }
+    else{
+        toggle.move(0);
     }
     
 }

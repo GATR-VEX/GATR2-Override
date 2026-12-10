@@ -39,8 +39,8 @@ void manualEndEffectorControl()
     //Flips End Effector 180, It Also Changes flipExcess to Allow Macros to Account for This Change
     if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP))
     {
-        endEffectorSpin.move_relative(spinFlipValue+spinFlipOffest, 200);
-        flipExcess = flipExcess + spinFlipValue + spinFlipOffest;
+        endEffectorSpin.move_relative(-(spinFlipValue+spinFlipOffest), 200);
+        flipExcess = flipExcess - spinFlipValue - spinFlipOffest;
     }
 
 
