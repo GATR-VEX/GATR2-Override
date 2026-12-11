@@ -10,7 +10,7 @@
 
 //Function to Display Position of Motors to Save for a Macro, Works Best When Commenting Out Manual Control and Removing Motors from Hold Brake Mode
 void displayPositions(){
-    master.print(0, 0, "W:%.1fS:%.1fL:%.1f", wrist::wristMotors.get_position(), endEff::endEffectorSpin.get_position(), elevator::leftMotors.get_position(), elevator::rightMotors.get_position());
+    master.print(0, 0, "W:%.1fS:%.1fL:%.1f", wrist::wrist1.get_position() + wrist::motor1Lag, wrist::wrist2.get_position() + wrist::motor2Lag, elevator::leftMotors.get_position(), elevator::rightMotors.get_position());
 }
 
 
@@ -20,7 +20,6 @@ void displayPositions(){
 void scoreHigh(){
     wrist::set_position(220, 100);
     endEff::set_position_spin(140, 200);
-    //Lift(0);
 }
 
 //Sets Robot to Default Position, There are No Hardstops Consistently for Wrist and End Effector so Using This Doesnt Really Make Sense
@@ -36,12 +35,12 @@ void scoreLow(){
     endEff::set_position_spin(15, 200);
 }
 
-void groundPickup(){ //Level to lower down on cones on the ground
+void groundPickup(){ //Level to lower down on cones on the ground(Not Done Yet, Lowering the Lift with scoreLow works Well too)
     wrist::set_position(120, 70);
     endEff::set_position_spin(60, 200);
 }
 
-void matchLoad(){ //Pretty Optimal SetPoints for Matchloading
+void matchLoad(){ //Pretty Optimal SetPoints for Matchloading(Not Made Yet, scoreLow Works Pretty Well)
     wrist::set_position(120, 70);
     endEff::set_position_spin(60, 200);
 }

@@ -40,7 +40,7 @@ void set_score_speed(int speed)
 }
 void periodic()
 {
-    endEffectorSpin.move_absolute(spinPosition-spinAdjustment, spinRPM);
+    if(endEffectorSpin.get_position() != PROS_ERR_F){endEffectorSpin.move_absolute(spinPosition-spinAdjustment, spinRPM);}
     endEffectorScore.move(scoreSpeed);
 }
 }       
