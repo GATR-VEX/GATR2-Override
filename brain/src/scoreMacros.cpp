@@ -18,8 +18,8 @@ void displayPositions(){
 
 //Moves Arm Up, This Prepares to Bring it Down and Score, or Pulls Up and Away from a Score, Also Kind of Works to score in Medium and High Goals
 void scoreHigh(){
-    wrist::set_position(220, 100);
-    endEff::set_position_spin(140, 200);
+    wrist::set_position(260, 100);
+    endEff::set_position_spin(160, 200);
 }
 
 //Sets Robot to Default Position, There are No Hardstops Consistently for Wrist and End Effector so Using This Doesnt Really Make Sense
@@ -31,8 +31,8 @@ void reset()
 
 //Arm Comes Down and Ready to Score a Cone in Low Goal
 void scoreLow(){
-    wrist::set_position(42, 70);
-    endEff::set_position_spin(15, 200);
+    wrist::set_position(82, 70);
+    endEff::set_position_spin(55, 200);
 }
 
 void groundPickup(){ //Level to lower down on cones on the ground(Not Done Yet, Lowering the Lift with scoreLow works Well too)

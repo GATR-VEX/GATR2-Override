@@ -13,6 +13,7 @@ namespace wrist {
     void validateConnection();
 	void initialize();
 	void periodic(); //Runs Periodically
+    bool softResetCheck(double now, double preivous);
     extern int wristPosition;
     extern double wristAdjustment;
     extern double motor1Lag;
