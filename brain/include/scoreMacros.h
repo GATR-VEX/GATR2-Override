@@ -3,4 +3,5 @@
 void noLiftScore();
 void displayPositions();
 void macroCheck();
-void firstConeLow();
+void scoreLow();
+void scoreHigh();

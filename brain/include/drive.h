@@ -3,7 +3,7 @@
 #include "api.h"
 
 void mecanumArcadeDrive();
-void normalTankDrive();
+void tankNormalDrive();
 
 //Definitions 
 extern pros::MotorGroup frontRight;
