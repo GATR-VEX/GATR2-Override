@@ -53,7 +53,8 @@ GATR2_LIB_SRC_core := \
 	$(GATR2_LIB_ROOT)/core/src/commands/conditional_command.cpp \
 	$(GATR2_LIB_ROOT)/core/src/commands/deferred_command.cpp \
 	$(GATR2_LIB_ROOT)/core/src/commands/repeat_command.cpp \
-	$(GATR2_LIB_ROOT)/core/src/commands/proxy_command.cpp
+	$(GATR2_LIB_ROOT)/core/src/commands/proxy_command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/controllers/command_controller.cpp
 
 GATR2_LIB_INC_core := \
 	$(GATR2_LIB_ROOT)/core/include
