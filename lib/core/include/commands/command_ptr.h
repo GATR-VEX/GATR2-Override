@@ -13,6 +13,7 @@ class CommandPtr {
 
 		friend class Scheduler;
 		friend class Trigger;
+		friend class ProxyCommand;
 
 		std::shared_ptr<Command> share() &&;
 	public:

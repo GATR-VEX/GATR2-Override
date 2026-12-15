@@ -11,6 +11,11 @@ enum class CommandCancelBehavior {
 };
 
 class Command: public std::enable_shared_from_this<Command> {
+	private:
+		bool composed = false;
+		friend class Scheduler;
+	protected:
+		static void markedComposed(Command& child);
 	public:
 		Command() = default;
 		Command(const Command&) = delete;
