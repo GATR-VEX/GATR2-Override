@@ -10,7 +10,7 @@ class FunctionalCommand: public Command {
 		commands::Condition finished;
 		commands::Requirements requirements;
 	public:
-		FunctionalCommand(commands::Action on_init, commands::Action on_execute, std::function<void(bool)> on_end, commands::Condition finished, commands::Requirements requirements);
+		FunctionalCommand(commands::Action on_init, commands::Action on_execute, std::function<void(bool)> on_end, commands::Condition finished, commands::Requirements requirements = {});
 
 		void initialize() override;
 		void execute() override;

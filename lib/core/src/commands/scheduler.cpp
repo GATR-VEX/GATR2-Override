@@ -45,11 +45,15 @@ bool Scheduler::setDefaultHandle(Subsystem* subsystem, Handle command) {
 
     auto& previous = instance.subsystems.at(subsystem);
 
-    if (previous && scheduled(previous.get())) {
+    if (previous && scheduledOrPending(previous.get())) {
         return false;
     }
 
     if (command) {
+		if (command->composed) {
+			return false;
+		}
+
         const auto required = command->getRequirements();
 
         if (std::find(required.begin(), required.end(), subsystem) == required.end()) {

@@ -11,19 +11,20 @@ void SequentialCommandGroup::initialize() {
 }
 
 void SequentialCommandGroup::execute() {
-	if (isFinished()) return;
+    if (isFinished()) return;
 
-	auto& child = children[index];
-	child->execute();
+    auto& child = children[index];
 
-	if (child->isFinished()) {
-		child->end(false);
-		++index;
+    child->execute();
 
-		if (isFinished()) {
-			children[index]->initialize();
-		}
-	}
+    if (child->isFinished()) {
+        child->end(false);
+        ++index;
+
+        if (!isFinished()) {
+            children[index]->initialize();
+        }
+    }
 }
 
 void SequentialCommandGroup::end(bool interrupted) {

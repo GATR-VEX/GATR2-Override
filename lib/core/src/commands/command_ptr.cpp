@@ -2,6 +2,8 @@
 #include "commands/command.h"
 #include "commands/scheduler.h"
 #include "commands/commands.h"
+#include "commands/repeat_command.h"
+#include "commands/proxy_command.h"
 
 #include <utility>
 
@@ -70,5 +72,17 @@ CommandPtr CommandPtr::race(CommandPtr other) && {
     return commands::race(
         std::move(*this),
         std::move(other)
+    );
+}
+
+CommandPtr CommandPtr::repeatedly() && {
+    return CommandPtr(
+        std::make_unique<RepeatCommand>(std::move(*this))
+    );
+}
+
+CommandPtr CommandPtr::asProxy() && {
+    return CommandPtr(
+        std::make_unique<ProxyCommand>(std::move(*this))
     );
 }

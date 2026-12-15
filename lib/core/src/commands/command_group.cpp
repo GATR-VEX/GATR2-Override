@@ -2,44 +2,48 @@
 
 #include "commands/command_group.h"
 
-CommandGroup::CommandGroup(commands::CommandList children, bool concurrent): children(std::move(children)) {
-	for (auto& child: this->children) {
-		if (!bool(child)) {
-			std::fprintf(stderr, "%s\n", "Null command!");
-			std::abort();
-		}
+CommandGroup::CommandGroup(commands::CommandList children, bool concurrent) : children(std::move(children)) {
+    for (auto& child : this->children) {
+        if (!child) {
+            std::fprintf(stderr, "Null command!\n");
+            std::abort();
+        }
 
-		markedComposed(*child.get());
-		commands::Requirements unique;
+        markedComposed(*child.get());
+        commands::Requirements unique;
 
-		for (Subsystem* requirement: child->getRequirements()) {
-			if (requirement == nullptr) {
-				std::fprintf(stderr, "%s\n", "Null subsystem requirement!");
-				std::abort();
+        for (Subsystem* requirement : child->getRequirements()) {
+            if (requirement == nullptr) {
+                std::fprintf(stderr, "Null subsystem requirement!\n");
+                std::abort();
+            }
 
-				if (std::find(unique.begin(), unique.end(), requirement) != unique.end()) continue;
-				unique.push_back(requirement);
+            if (std::find(unique.begin(), unique.end(), requirement) != unique.end()) {
+                continue;
+            }
 
-				const bool exists = std::find(requirements.begin(), requirements.end(), requirement) != requirements.end();
-				if (!concurrent != !exists) {
-					std::fprintf(stderr, "%s\n", "Parallel subsystems share a command!");
-					std::abort();
-				}
+            unique.push_back(requirement);
 
-				if (exists) {
-					requirements.push_back(requirement);
-				}
-			}
-		}
-	}
+            const bool exists = std::find(requirements.begin(), requirements.end(), requirement) != requirements.end();
+
+            if (concurrent && exists) {
+                std::fprintf(stderr, "Parallel commands share a subsystem!\n");
+                std::abort();
+            }
+
+            if (!exists) {
+                requirements.push_back(requirement);
+            }
+        }
+    }
 }
 
 commands::Requirements CommandGroup::getRequirements() {
-	return requirements;
+    return requirements;
 }
 
 CommandCancelBehavior CommandGroup::getCancelBehavior() {
-	for (auto& child : children) {
+    for (auto& child : children) {
         if (child->getCancelBehavior() == CommandCancelBehavior::kCancelRunning) {
             return CommandCancelBehavior::kCancelRunning;
         }
