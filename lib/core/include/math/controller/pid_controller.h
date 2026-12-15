@@ -21,15 +21,15 @@ class PIDController {
 		double position_tolerance = 0.05;
 		double velocity_tolerance = std::numeric_limits<double>::infinity();
 	public:
-		PIDController(double kp, double ki, double kd, double period = 0.01);
-		PIDController(double kp, double kd, double period = 0.01);
+		PIDController(double kp, double ki, double kd);
+		PIDController(double kp, double kd);
 
-		double calculate(double measurement, double setpoint);
+		double calculate(double measurement, double setpoint, double period);
 		void reset();
 
 		void setPID(double kp, double ki, double kd);
 		void setIZone(double izone);
-		void getIntegralRange(double minimum, double maximum);
+		void setIntegralRange(double minimum, double maximum);
 		void setTolerance(double position, double velocity);
 
 		double getKP() const;
