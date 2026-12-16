@@ -1,6 +1,7 @@
 #include "commands/scheduler.h"
 #include "pros/misc.hpp"
 
+#include <iostream>
 #include <algorithm>
 #include <utility>
 
@@ -10,7 +11,11 @@ Scheduler& Scheduler::getInstance() {
 }
 
 Scheduler::Handle Scheduler::retain(Command* command) {
-    if (!command) return {};
+    if (!command) {
+		std::cout << "Scheduler received a command that is a null pointer. This is probably not intentional?" << std::endl;
+		return {};
+	};
+
     if (auto owned = command->weak_from_this().lock()) {
         return owned;
     }
@@ -111,7 +116,10 @@ EventLoop* Scheduler::getTeleopEventLoop() {
 }
 
 void Scheduler::schedule(Command* command) {
-    if (!command) return;
+    if (!command) {
+		std::cout << "Scheduler received a command that is a null pointer. This is probably not intentional?" << std::endl;
+		return;
+	}
 
     getInstance().submit({
 		RequestType::Schedule,
