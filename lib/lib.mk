@@ -41,6 +41,7 @@ GATR2_LIB_SRC_core := \
 	$(GATR2_LIB_ROOT)/core/src/commands/commands.cpp \
 	$(GATR2_LIB_ROOT)/core/src/commands/event_loop.cpp \
 	$(GATR2_LIB_ROOT)/core/src/commands/scheduler.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/subsystem.cpp \
 	$(GATR2_LIB_ROOT)/core/src/commands/trigger.cpp \
 	$(GATR2_LIB_ROOT)/core/src/commands/functional_command.cpp \
 	$(GATR2_LIB_ROOT)/core/src/commands/wait_command.cpp \
