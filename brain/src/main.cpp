@@ -1,10 +1,15 @@
 #include "main.h"
 
+#include <cstdio>
+
 #include "commands/scheduler.h"
 #include "commands/commands.h"
 #include "controllers/command_controller.h"
 
 #include "pros/screen.h"
+
+#include "localization.h"
+#include "pursuit.h"
 
 #include "subsystems/drivetrain.h"
 #include "subsystems/elevator.h"
@@ -13,6 +18,12 @@
 
 namespace {
     constexpr uint32_t LOOP_PERIOD_MS = 10;
+
+    // Against the red wall, halfway up it, facing blue. docs/field-frame.md.
+    constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
+
+    // Brain screen refresh, in scheduler loops.
+    constexpr uint32_t kScreenLoops = 10;
 
     enum class RobotMode {
         DISABLED,
@@ -85,14 +96,22 @@ namespace {
 		);
     }
 
-    CommandPtr autonomousRoutine() {
+    // Test route: 24 in forward, then 24 in left, ending facing +y.
+    CommandPtr autonomousRoutine(Drivetrain& drivetrain) {
         return commands::sequence(
-            commands::print("No Autonomous routine has been scheduled, because they dont exist dummy")
+            commands::runOnce([] { localizer.setPose(kStartPose); }),
+            pursuit::follow(drivetrain, {{31.5, 69.5}, {31.5, 93.5}}, 90).withTimeout(10)
         );
     }
 
-    void schedulerLoop() {
+    void showPose() {
+        const auto pose = localizer.getPose();
+        pros::screen::print(pros::E_TEXT_MEDIUM, 1, "x %8.2f  y %8.2f  h %6.1f", pose.x, pose.y, pose.heading);
+    }
+
+    void schedulerLoop(Drivetrain& drivetrain) {
         uint32_t now = pros::millis();
+        uint32_t loops = 0;
 
         RobotMode previous_mode = RobotMode::DISABLED;
 
@@ -103,19 +122,28 @@ namespace {
                 Scheduler::cancelAll();
 
                 if (mode == RobotMode::AUTONOMOUS) {
-                    autonomousRoutine().schedule();
+                    autonomousRoutine(drivetrain).schedule();
                 }
 
                 previous_mode = mode;
             }
 
             Scheduler::run();
+            if (++loops % kScreenLoops == 0) {
+                showPose();
+            }
             pros::Task::delay_until(&now, LOOP_PERIOD_MS);
         }
     }
 }
 
 void initialize() {
+    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "IMU calibrating, keep still");
+    const bool started = localizer.start(); // about 2 s
+    std::printf("%s\n", localizer.describe().c_str());
+    localizer.setPose(kStartPose);
+    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", started ? "localizer running" : "localizer did not start, see terminal");
+
     static CommandController controller(pros::E_CONTROLLER_MASTER);
 
 	static Drivetrain drivetrain;
@@ -130,8 +158,7 @@ void initialize() {
 
     configureBindings(controller, drivetrain, elevator, arm, manipulator);
 
-	pros::screen::print(pros::E_TEXT_MEDIUM, 0, "im alive");
-    static pros::Task scheduler_task(schedulerLoop, "Command Scheduler");
+    static pros::Task scheduler_task([] { schedulerLoop(drivetrain); }, "Command Scheduler");
 }
 
 void disabled() {}

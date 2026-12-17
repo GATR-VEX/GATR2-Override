@@ -27,13 +27,15 @@ class Drivetrain: public Subsystem {
         double back_right_position = 0.0;
 
         void setVoltage(double fl, double fr, double bl, double br);
-        void driveRobotRelative(double x, double y, double omega);
         void driveFieldRelative(double x, double y, double omega);
-        void stop();
         void resetHeading();
 
 	public:
 		Drivetrain();
+
+		// Robot frame: x forward, y left, omega counterclockwise. Each -1..1.
+		void driveRobotRelative(double x, double y, double omega);
+		void stop();
 
 		void periodic() override;
         void periodicAfterScheduler() override;
