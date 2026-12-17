@@ -1,7 +1,5 @@
 #include "subsystems/toggle.h"
 
-pros::Motor toggleMotor(
-    {13}, //13 is Temporary, if having issues you should probably change it back to 20
-    pros::v5::MotorGears::red,
-    pros::v5::MotorUnits::degrees
-);
+// Not wired in yet. Port 13 is the arm now; 20 per the old note.
+// No gearset or units, so nothing is sent at startup. Wants red, degrees.
+pros::Motor toggleMotor(20);
