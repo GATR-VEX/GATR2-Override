@@ -22,7 +22,7 @@ namespace
  */
 const locagatr::TrackingWheel kForwardTrackingWheel{
     .name           = "forward_tracking_wheel",
-    .port           = 0,
+    .port           = 1,
     .axis           = locagatr::Axis::kForward,
     .counts_per_rev = 2000,
     .diameter       = 2.5,
@@ -32,7 +32,7 @@ const locagatr::TrackingWheel kForwardTrackingWheel{
 
 const locagatr::TrackingWheel kSidewaysTrackingWheel{
     .name           = "sideways_tracking_wheel",
-    .port           = 1,
+    .port           = 0,
     .axis           = locagatr::Axis::kSideways,
     .counts_per_rev = 2000,
     .diameter       = 2.5,
