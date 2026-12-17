@@ -84,7 +84,8 @@ void report(uint32_t loops_since) {
     const auto& pose    = status.estimate.pose;
     const auto& vel     = status.velocity;
 
-    const bool connected = pros::c::controller_is_connected(kController) == 1;
+    // Nonzero when connected. Over the radio it is not the 1 the docs promise.
+    const bool connected = pros::c::controller_is_connected(kController) != 0;
     const auto stick     = [](pros::controller_analog_e_t axis) {
         return pros::c::controller_get_analog(kController, axis);
     };
@@ -128,7 +129,7 @@ void detail() {
                 yesNo(pros::c::competition_is_connected()), yesNo(pros::c::competition_is_field()),
                 yesNo(pros::c::competition_is_switch()), pros::c::battery_get_voltage() / 1000.0,
                 pros::c::battery_get_capacity(),
-                static_cast<long>(pros::c::controller_get_battery_level(kController)));
+                static_cast<long>(pros::c::controller_get_battery_capacity(kController)));
 
     std::string ports;
     char        item[24];
