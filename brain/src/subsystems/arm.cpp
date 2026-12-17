@@ -9,8 +9,8 @@
 #include "commands/functional_command.h"
 
 namespace k {
-	static constexpr int LEFT_MOTOR_ID = -19;
-	static constexpr int RIGHT_MOTOR_ID = 20;
+	static constexpr int LEFT_MOTOR_ID = -13;
+	static constexpr int RIGHT_MOTOR_ID = 14;
 
 	static constexpr double VOLTAGE_LIMIT = 12000;
 	static constexpr int32_t CURRENT_LIMIT = 3000;
