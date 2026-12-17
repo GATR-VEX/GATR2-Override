@@ -4,6 +4,7 @@
 
 #pragma once
 #include <cstdint>
+#include <string>
 
 namespace debug
 {
@@ -16,7 +17,9 @@ void start();
 void log(const char* format, ...) __attribute__((format(printf, 1, 2)));
 
 // Once per scheduler loop. loop_us: how long Scheduler::run() took.
-// drive_command: what the drivetrain is running, a string literal.
-void noteSchedulerLoop(uint32_t loop_us, const char* drive_command);
+void noteSchedulerLoop(uint32_t loop_us);
+
+// What each subsystem is running, one line. Call when it changes.
+void noteCommands(const std::string& summary);
 
 } // namespace debug

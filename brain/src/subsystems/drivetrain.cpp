@@ -38,6 +38,17 @@ namespace k {
     static constexpr double ROTATIONS_TO_METERS = WHEEL_CIRCUMFERENCE / GEAR_RATIO;
 
     static constexpr double DEADBAND = 0.05;
+
+    // Heading hold in driver control: output per rad of heading error, less
+    // output per rad/s of turning, and at most HOLD_MAX. Untuned.
+    static constexpr double HOLD_KP  = 2.0;
+    static constexpr double HOLD_KD  = 0.15;
+    static constexpr double HOLD_MAX = 0.5;
+
+    // When the turn stick is let go, the heading to hold is taken once the
+    // robot has about stopped turning, or after HOLD_SETTLE_MS.
+    static constexpr double   HOLD_SETTLE_RATE = 10.0 * PI / 180.0; // rad/s
+    static constexpr uint32_t HOLD_SETTLE_MS   = 300;
 }
 
 Drivetrain::Drivetrain(): 
@@ -192,6 +203,35 @@ void Drivetrain::resetHeading() {
     // Only the driver's forward; the localizer's pose is left alone.
     heading_offset = localizer.getHeading() * k::PI / 180.0;
     heading = 0.0;
+    holding = false;
+}
+
+// Driver control. While the turn stick is centred and the robot drives, turns
+// back to the heading it settled on when the stick was let go. Standing still
+// it holds nothing, so a push just moves the heading it will keep.
+double Drivetrain::holdHeading(double omega, bool translating) {
+    const uint32_t now = pros::millis();
+    if (omega != 0.0 || !std::isfinite(heading) || !std::isfinite(angular_velocity)) {
+        holding     = false;
+        released_at = now;
+        return omega;
+    }
+
+    if (!holding) {
+        const bool settled = std::abs(angular_velocity) < k::HOLD_SETTLE_RATE || now - released_at >= k::HOLD_SETTLE_MS;
+        if (!settled) {
+            return 0.0;
+        }
+        holding = true;
+    }
+
+    if (!translating) {
+        held_heading = heading;
+        return 0.0;
+    }
+
+    const double error = core::wrap_angle(held_heading - heading);
+    return std::clamp(k::HOLD_KP * error - k::HOLD_KD * angular_velocity, -k::HOLD_MAX, k::HOLD_MAX);
 }
 
 CommandPtr Drivetrain::zeroHeading() {
@@ -204,10 +244,11 @@ CommandPtr Drivetrain::teleopDrive(
     std::function<double()> x,
     std::function<double()> y,
     std::function<double()> omega,
-    std::function<bool()> field_relative
+    std::function<bool()> field_relative,
+    std::function<bool()> hold_heading
 ) {
     return runEnd(
-        [this, x = std::move(x), y = std::move(y), omega = std::move(omega), field_relative = std::move(field_relative)]{
+        [this, x = std::move(x), y = std::move(y), omega = std::move(omega), field_relative = std::move(field_relative), hold_heading = std::move(hold_heading)]{
             if (pros::competition::is_disabled() ||
                 pros::competition::is_autonomous()) {
                 stop();
@@ -216,7 +257,10 @@ CommandPtr Drivetrain::teleopDrive(
 
             const double vx = applyDeadband(x());
             const double vy = applyDeadband(y());
-            const double rotation = applyDeadband(omega());
+            double rotation = applyDeadband(omega());
+            if (hold_heading()) {
+                rotation = holdHeading(rotation, vx != 0.0 || vy != 0.0);
+            }
 
             if (field_relative()) {
                 driveFieldRelative(vx, vy, rotation);
@@ -226,6 +270,7 @@ CommandPtr Drivetrain::teleopDrive(
         },
         [this] {
             stop();
+            holding = false;
         }
     );
 }

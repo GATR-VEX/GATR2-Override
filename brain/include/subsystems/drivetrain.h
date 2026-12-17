@@ -55,6 +55,12 @@ class Drivetrain: public Subsystem {
         void stop();
         void resetHeading();
 
+        // Heading hold in driver control, see holdHeading().
+        double   held_heading = 0.0; // rad, like heading
+        bool     holding      = false;
+        uint32_t released_at  = 0;   // ms, when the turn stick was let go
+        double   holdHeading(double omega, bool translating);
+
         class FollowPath;
 
 	public:
@@ -66,7 +72,8 @@ class Drivetrain: public Subsystem {
         double getHeading() const;
         double getAngularVelocity() const;
 
-        CommandPtr teleopDrive(std::function<double()> x, std::function<double()> y, std::function<double()> omega, std::function<bool()> field_relative);
+        // hold_heading: with the turn stick centred, keep the heading while driving.
+        CommandPtr teleopDrive(std::function<double()> x, std::function<double()> y, std::function<double()> omega, std::function<bool()> field_relative, std::function<bool()> hold_heading);
         CommandPtr zeroHeading();
 
         // Drives through the path and stops on its last point, facing heading (deg).

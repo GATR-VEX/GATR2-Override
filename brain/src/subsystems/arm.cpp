@@ -9,7 +9,7 @@
 #include "commands/functional_command.h"
 
 namespace k {
-	static constexpr int LEFT_MOTOR_ID = -15;
+	static constexpr int LEFT_MOTOR_ID = 15; // -15 had the two fighting
 	static constexpr int RIGHT_MOTOR_ID = 16;
 
 	static constexpr double VOLTAGE_LIMIT = 12000;

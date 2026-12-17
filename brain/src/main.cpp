@@ -1,6 +1,7 @@
 #include "main.h"
 
 #include <cstdio>
+#include <string>
 
 #include "commands/scheduler.h"
 #include "commands/commands.h"
@@ -25,6 +26,12 @@ namespace {
     // Brain screen refresh, in scheduler loops.
     constexpr uint32_t kScreenLoops = 10;
 
+    // Driver control. Field relative: the stick pushes toward a field
+    // direction, otherwise relative to where the robot faces. Heading hold:
+    // with the turn stick centred, driving keeps the heading.
+    constexpr bool kFieldRelative = false;
+    constexpr bool kHoldHeading   = true;
+
     enum class RobotMode {
         DISABLED,
         AUTONOMOUS,
@@ -39,13 +46,40 @@ namespace {
         }
     }
 
-    // What the drivetrain is running, for the debug report.
-    const char* driveCommand(Drivetrain& drivetrain) {
-        const auto* running = Scheduler::getRequiring(&drivetrain);
+    // A subsystem whose running command goes in the debug output.
+    struct Watched {
+        const char* name;
+        Subsystem*  subsystem;
+        Command*    running = nullptr;
+    };
+
+    const char* runningName(Subsystem* subsystem, const Command* running) {
         if (running == nullptr) {
-            return "nothing";
+            return "idle";
         }
-        return running == Scheduler::getDefaultCommand(&drivetrain) ? "teleopDrive (default)" : "another command";
+        return running == Scheduler::getDefaultCommand(subsystem) ? "default" : "command";
+    }
+
+    // Logs every change of what a subsystem runs, and keeps the report's summary current.
+    void watchCommands(std::vector<Watched>& watched) {
+        bool changed = false;
+        for (auto& w : watched) {
+            auto* now = Scheduler::getRequiring(w.subsystem);
+            if (now != w.running) {
+                debug::log("%s: %s -> %s", w.name, runningName(w.subsystem, w.running), runningName(w.subsystem, now));
+                w.running = now;
+                changed   = true;
+            }
+        }
+        if (!changed) {
+            return;
+        }
+        std::string summary;
+        for (const auto& w : watched) {
+            summary += summary.empty() ? "" : ", ";
+            summary += std::string(w.name) + " " + runningName(w.subsystem, w.running);
+        }
+        debug::noteCommands(summary);
     }
 
     RobotMode getRobotMode() {
@@ -74,7 +108,10 @@ namespace {
             		return -controller.getRightX();
         		},
         		[] {
-            		return true;
+            		return kFieldRelative;
+        		},
+        		[] {
+            		return kHoldHeading;
         		}
 			)
 		);
@@ -126,7 +163,7 @@ namespace {
         pros::screen::print(pros::E_TEXT_MEDIUM, 1, "x %8.2f  y %8.2f  h %6.1f", pose.x, pose.y, pose.heading);
     }
 
-    void schedulerLoop(Drivetrain& drivetrain) {
+    void schedulerLoop(Drivetrain& drivetrain, std::vector<Watched>& watched) {
         uint32_t now = pros::millis();
         uint32_t loops = 0;
 
@@ -149,7 +186,8 @@ namespace {
 
             const auto run_start = pros::micros();
             Scheduler::run();
-            debug::noteSchedulerLoop(static_cast<uint32_t>(pros::micros() - run_start), driveCommand(drivetrain));
+            debug::noteSchedulerLoop(static_cast<uint32_t>(pros::micros() - run_start));
+            watchCommands(watched);
             if (++loops % kScreenLoops == 0) {
                 showPose();
             }
@@ -186,7 +224,10 @@ void initialize() {
 
     configureBindings(controller, drivetrain, elevator, arm, manipulator);
 
-    static pros::Task scheduler_task([] { schedulerLoop(drivetrain); }, "Command Scheduler");
+    static std::vector<Watched> watched{
+        {"drive", &drivetrain}, {"lift", &elevator}, {"arm", &arm}, {"effector", &manipulator}};
+
+    static pros::Task scheduler_task([] { schedulerLoop(drivetrain, watched); }, "Command Scheduler");
     debug::log("init: done, scheduler task started");
 }
 

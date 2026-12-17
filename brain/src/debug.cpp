@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <mutex>
 #include <string>
 
 #include "localization.h"
@@ -32,9 +33,58 @@ constexpr int      kPorts           = 21;
 constexpr auto kController = pros::E_CONTROLLER_MASTER;
 
 // Written by the scheduler task, read by the Debug task.
-std::atomic<uint32_t>    scheduler_loops{0};
-std::atomic<uint32_t>    scheduler_worst_us{0}; // since the last report
-std::atomic<const char*> drive_command{"scheduler not running yet"};
+std::atomic<uint32_t> scheduler_loops{0};
+std::atomic<uint32_t> scheduler_worst_us{0}; // since the last report
+pros::Mutex           commands_mutex;
+std::string           commands = "scheduler not running yet";
+
+struct Button {
+    const char*                  name;
+    pros::controller_digital_e_t id;
+};
+
+constexpr Button kButtons[] = {
+    {"A", pros::E_CONTROLLER_DIGITAL_A},       {"B", pros::E_CONTROLLER_DIGITAL_B},
+    {"X", pros::E_CONTROLLER_DIGITAL_X},       {"Y", pros::E_CONTROLLER_DIGITAL_Y},
+    {"L1", pros::E_CONTROLLER_DIGITAL_L1},     {"L2", pros::E_CONTROLLER_DIGITAL_L2},
+    {"R1", pros::E_CONTROLLER_DIGITAL_R1},     {"R2", pros::E_CONTROLLER_DIGITAL_R2},
+    {"UP", pros::E_CONTROLLER_DIGITAL_UP},     {"DOWN", pros::E_CONTROLLER_DIGITAL_DOWN},
+    {"LEFT", pros::E_CONTROLLER_DIGITAL_LEFT}, {"RIGHT", pros::E_CONTROLLER_DIGITAL_RIGHT},
+};
+
+using ButtonMask = uint32_t; // bit i: kButtons[i] held
+
+ButtonMask heldButtons() {
+    ButtonMask held = 0;
+    for (std::size_t i = 0; i < std::size(kButtons); ++i) {
+        if (pros::c::controller_get_digital(kController, kButtons[i].id) == 1) {
+            held |= ButtonMask{1} << i;
+        }
+    }
+    return held;
+}
+
+std::string buttonNames(ButtonMask mask) {
+    std::string names;
+    for (std::size_t i = 0; i < std::size(kButtons); ++i) {
+        if (mask & (ButtonMask{1} << i)) {
+            names += names.empty() ? "" : " ";
+            names += kButtons[i].name;
+        }
+    }
+    return names.empty() ? "none" : names;
+}
+
+// Every press and release, so a tap shorter than a report still shows.
+void logButtonChanges(ButtonMask held, ButtonMask previous) {
+    const auto changed = held ^ previous;
+    for (std::size_t i = 0; i < std::size(kButtons); ++i) {
+        const auto bit = ButtonMask{1} << i;
+        if (changed & bit) {
+            log("button %s %s", kButtons[i].name, held & bit ? "pressed" : "released");
+        }
+    }
+}
 
 double seconds() { return pros::micros() / 1e6; }
 
@@ -89,9 +139,6 @@ void report(uint32_t loops_since) {
     const auto stick     = [](pros::controller_analog_e_t axis) {
         return pros::c::controller_get_analog(kController, axis);
     };
-    const auto button = [](pros::controller_digital_e_t b) {
-        return pros::c::controller_get_digital(kController, b);
-    };
 
     std::string motors;
     char        item[24];
@@ -102,18 +149,19 @@ void report(uint32_t loops_since) {
         }
     }
 
-    std::printf("[%9.3f] %-10s | scheduler %2lu loops/200ms, worst %.1f ms | drive: %s\n", seconds(),
-                modeName(), static_cast<unsigned long>(loops_since), worst_us / 1000.0, drive_command.load());
-    std::printf("            controller %s | LY %+4ld LX %+4ld RX %+4ld RY %+4ld | R1 %ld R2 %ld A %ld B %ld X %ld\n",
+    std::string running;
+    {
+        std::lock_guard lock(commands_mutex);
+        running = commands;
+    }
+
+    std::printf("[%9.3f] %-10s | scheduler %2lu loops/200ms, worst %.1f ms | %s\n", seconds(), modeName(),
+                static_cast<unsigned long>(loops_since), worst_us / 1000.0, running.c_str());
+    std::printf("            controller %s | LY %+4ld LX %+4ld RX %+4ld RY %+4ld | buttons %s\n",
                 connected ? "connected" : "NOT CONNECTED", static_cast<long>(stick(pros::E_CONTROLLER_ANALOG_LEFT_Y)),
                 static_cast<long>(stick(pros::E_CONTROLLER_ANALOG_LEFT_X)),
                 static_cast<long>(stick(pros::E_CONTROLLER_ANALOG_RIGHT_X)),
-                static_cast<long>(stick(pros::E_CONTROLLER_ANALOG_RIGHT_Y)),
-                static_cast<long>(button(pros::E_CONTROLLER_DIGITAL_R1)),
-                static_cast<long>(button(pros::E_CONTROLLER_DIGITAL_R2)),
-                static_cast<long>(button(pros::E_CONTROLLER_DIGITAL_A)),
-                static_cast<long>(button(pros::E_CONTROLLER_DIGITAL_B)),
-                static_cast<long>(button(pros::E_CONTROLLER_DIGITAL_X)));
+                static_cast<long>(stick(pros::E_CONTROLLER_ANALOG_RIGHT_Y)), buttonNames(heldButtons()).c_str());
     std::printf("            pose x %8.2f y %8.2f h %7.2f | vel fwd %6.1f left %6.1f in/s turn %6.1f deg/s | "
                 "localizer ticks %lu overruns %lu\n",
                 pose.x, pose.y, pose.heading, vel.forward, vel.left, vel.turn,
@@ -143,11 +191,13 @@ void detail() {
         if (!isMotor(port)) {
             continue;
         }
-        std::printf("            motor %2d: %+6.2f V %+7.1f rpm %5ld mA %5.1f C %5.1f W faults 0x%02lx flags "
-                    "0x%02lx%s\n",
+        // target: where the last move_absolute sent it, in the motor's encoder units.
+        std::printf("            motor %2d: %+6.2f V %+7.1f rpm %5ld mA %5.1f C %5.1f W pos %+8.2f target %+8.2f "
+                    "faults 0x%02lx flags 0x%02lx%s\n",
                     port, pros::c::motor_get_voltage(port) / 1000.0, pros::c::motor_get_actual_velocity(port),
                     static_cast<long>(pros::c::motor_get_current_draw(port)),
                     pros::c::motor_get_temperature(port), pros::c::motor_get_power(port),
+                    pros::c::motor_get_position(port), pros::c::motor_get_target_position(port),
                     static_cast<unsigned long>(pros::c::motor_get_faults(port)),
                     static_cast<unsigned long>(pros::c::motor_get_flags(port)),
                     pros::c::motor_is_over_temp(port) == 1 ? " OVER TEMP" : "");
@@ -160,10 +210,15 @@ void run(void*) {
     log("debug: task running, report every %lu ms, detail every %lu ms",
         static_cast<unsigned long>(kReportTicks * kTickMs), static_cast<unsigned long>(kDetailTicks * kTickMs));
 
-    Ticks    tick        = 0;
-    uint32_t loops_last  = 0;
-    uint32_t next        = pros::millis();
+    Ticks      tick       = 0;
+    uint32_t   loops_last = 0;
+    ButtonMask buttons    = 0;
+    uint32_t   next       = pros::millis();
     while (true) {
+        const auto held = heldButtons();
+        logButtonChanges(held, buttons);
+        buttons = held;
+
         if (tick % kControllerTicks == 0) {
             showPoseOnController(tick / kControllerTicks);
         }
@@ -203,12 +258,16 @@ void log(const char* format, ...) {
     std::fflush(stdout);
 }
 
-void noteSchedulerLoop(uint32_t loop_us, const char* command) {
+void noteSchedulerLoop(uint32_t loop_us) {
     scheduler_loops.fetch_add(1);
     auto worst = scheduler_worst_us.load();
     while (loop_us > worst && !scheduler_worst_us.compare_exchange_weak(worst, loop_us)) {
     }
-    drive_command.store(command);
+}
+
+void noteCommands(const std::string& summary) {
+    std::lock_guard lock(commands_mutex);
+    commands = summary;
 }
 
 } // namespace debug
