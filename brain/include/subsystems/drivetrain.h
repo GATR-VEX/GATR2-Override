@@ -1,7 +1,31 @@
 #pragma once
 
+#include <vector>
+
 #include "commands/subsystem.h"
 #include "pros/motor_group.hpp"
+
+// Pure pursuit, for Drivetrain::followPath. Field frame, inches and degrees,
+// pose from the localizer.
+namespace pursuit {
+
+struct Point {
+    double x = 0; // in
+    double y = 0; // in
+};
+
+using Path = std::vector<Point>; // in order, from wherever the robot is
+
+struct Settings {
+    double lookahead         = 12;   // in
+    double max_speed         = 0.6;  // drive output, 0..1
+    double min_speed         = 0.12; // drive output, until within end_tolerance
+    double turn_gain         = 0.02; // drive output per deg of heading error
+    double end_tolerance     = 1;    // in
+    double heading_tolerance = 2;    // deg
+};
+
+} // namespace pursuit
 
 class Drivetrain: public Subsystem {
 	private:
@@ -26,15 +50,15 @@ class Drivetrain: public Subsystem {
         double back_right_position = 0.0;
 
         void setVoltage(double fl, double fr, double bl, double br);
+        void driveRobotRelative(double x, double y, double omega);
         void driveFieldRelative(double x, double y, double omega);
+        void stop();
         void resetHeading();
+
+        class FollowPath;
 
 	public:
 		Drivetrain();
-
-		// Robot frame: x forward, y left, omega counterclockwise. Each -1..1.
-		void driveRobotRelative(double x, double y, double omega);
-		void stop();
 
 		void periodic() override;
         void periodicAfterScheduler() override;
@@ -44,5 +68,8 @@ class Drivetrain: public Subsystem {
 
         CommandPtr teleopDrive(std::function<double()> x, std::function<double()> y, std::function<double()> omega, std::function<bool()> field_relative);
         CommandPtr zeroHeading();
+
+        // Drives through the path and stops on its last point, facing heading (deg).
+        CommandPtr followPath(pursuit::Path path, double heading, pursuit::Settings settings = {});
 
 };

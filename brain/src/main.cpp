@@ -9,7 +9,6 @@
 #include "pros/screen.h"
 
 #include "localization.h"
-#include "pursuit.h"
 
 #include "subsystems/drivetrain.h"
 #include "subsystems/elevator.h"
@@ -100,7 +99,7 @@ namespace {
     CommandPtr autonomousRoutine(Drivetrain& drivetrain) {
         return commands::sequence(
             commands::runOnce([] { localizer.setPose(kStartPose); }),
-            pursuit::follow(drivetrain, {{31.5, 69.5}, {31.5, 93.5}}, 90).withTimeout(10)
+            drivetrain.followPath({{31.5, 69.5}, {31.5, 93.5}}, 90).withTimeout(10)
         );
     }
 
