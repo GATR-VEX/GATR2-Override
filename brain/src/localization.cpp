@@ -25,7 +25,7 @@ const locagatr::TrackingWheel kForwardTrackingWheel{
     .port           = 0,
     .axis           = locagatr::Axis::kForward,
     .counts_per_rev = 2000,
-    .diameter       = 1.89,
+    .diameter       = 2.5,
     .direction      = -1,
     .offset         = 6.73,
 };
@@ -35,7 +35,7 @@ const locagatr::TrackingWheel kSidewaysTrackingWheel{
     .port           = 1,
     .axis           = locagatr::Axis::kSideways,
     .counts_per_rev = 2000,
-    .diameter       = 1.89,
+    .diameter       = 2.5,
     .direction      = 1,
     .offset         = -3.94,
 };
