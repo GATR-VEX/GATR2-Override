@@ -41,8 +41,8 @@ const locagatr::TrackingWheel kSidewaysTrackingWheel{
 };
 
 // 1. Acquisition.
-locagatr::VexImuSource       vex_imu({.port = 15});
-locagatr::ControlBoardSource control_board({.port = 16});
+locagatr::VexImuSource       vex_imu({.port = 18});
+locagatr::ControlBoardSource control_board({.port = 17});
 
 // 2. Processing.
 locagatr::TrackingWheelProcessor tracking_wheels({.wheels = {kForwardTrackingWheel, kSidewaysTrackingWheel}});
