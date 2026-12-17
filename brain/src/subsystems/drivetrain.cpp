@@ -2,6 +2,8 @@
 #include <numeric>
 
 #include "subsystems/drivetrain.h"
+#include "localization.h"
+#include "math/math_utilities.h"
 #include "pros/abstract_motor.hpp"
 
 namespace k {
@@ -16,8 +18,6 @@ namespace k {
 
     static constexpr int BACK_RIGHT_1_ID = -5;
     static constexpr int BACK_RIGHT_2_ID = 9;
-
-    static constexpr int IMU_ID = 13;
 
     static constexpr double VOLTAGE_LIMIT = 12000;
     static constexpr int32_t CURRENT_LIMIT = 2500;
@@ -39,8 +39,7 @@ Drivetrain::Drivetrain():
 	front_left({k::FRONT_LEFT_1_ID, k::FRONT_LEFT_2_ID}), 
 	front_right({k::FRONT_RIGHT_1_ID, k::FRONT_RIGHT_2_ID}), 
 	back_left({k::BACK_LEFT_1_ID, k::BACK_LEFT_2_ID}), 
-	back_right({k::BACK_RIGHT_1_ID, k::BACK_RIGHT_2_ID}),
-	imu(k::IMU_ID)
+	back_right({k::BACK_RIGHT_1_ID, k::BACK_RIGHT_2_ID})
 {
 	front_left.set_encoder_units_all(pros::MotorEncoderUnits::rotations);
 	front_right.set_encoder_units_all(pros::MotorEncoderUnits::rotations);
@@ -67,11 +66,7 @@ Drivetrain::Drivetrain():
 	back_left.set_current_limit(k::CURRENT_LIMIT);
 	back_right.set_current_limit_all(k::CURRENT_LIMIT);
 
-	heading = std::numeric_limits<double>::quiet_NaN();
-
-    if (imu.reset(true) == 1) {
-        resetHeading();
-    }
+	resetHeading();
 }
 
 namespace {
@@ -174,21 +169,8 @@ void Drivetrain::periodic() {
     back_left_velocity = average(back_left.get_actual_velocity_all()) * k::ROTATIONS_TO_METERS / 60.0;
     back_right_velocity = average(back_right.get_actual_velocity_all()) * k::ROTATIONS_TO_METERS / 60.0;
 
-    const double new_heading = -imu.get_rotation() * k::PI / 180.0;
-    const uint32_t now = pros::millis();
-    const double dt = (now - last_heading_time) / 1000.0;
-
-    if (std::isfinite(new_heading) &&
-        std::isfinite(heading) &&
-        dt > 0.0) {
-
-        angular_velocity = (new_heading - heading) / dt;
-    } else {
-        angular_velocity = std::numeric_limits<double>::quiet_NaN();
-    }
-
-    heading = new_heading;
-    last_heading_time = now;
+    heading = core::wrap_angle(localizer.getHeading() * k::PI / 180.0 - heading_offset);
+    angular_velocity = localizer.getVelocity().turn * k::PI / 180.0;
 }
 
 void Drivetrain::periodicAfterScheduler() {}
@@ -202,11 +184,9 @@ double Drivetrain::getAngularVelocity() const {
 }
 
 void Drivetrain::resetHeading() {
-    if (imu.tare_rotation() == 1) {
-        heading = 0.0;
-        angular_velocity = 0.0;
-        last_heading_time = pros::millis();
-    }
+    // Only the driver's forward; the localizer's pose is left alone.
+    heading_offset = localizer.getHeading() * k::PI / 180.0;
+    heading = 0.0;
 }
 
 CommandPtr Drivetrain::zeroHeading() {

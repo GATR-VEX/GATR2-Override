@@ -1,7 +1,6 @@
 #pragma once
 
 #include "commands/subsystem.h"
-#include "pros/imu.hpp"
 #include "pros/motor_group.hpp"
 
 class Drivetrain: public Subsystem {
@@ -10,11 +9,11 @@ class Drivetrain: public Subsystem {
 		pros::MotorGroup front_right;
 		pros::MotorGroup back_left;
 		pros::MotorGroup back_right;
-		pros::Imu imu;
 
+		// Heading from the localizer, less heading_offset. rad counterclockwise.
 		double heading = 0.0;
+		double heading_offset = 0.0;
 		double angular_velocity = 0.0;
-		uint32_t last_heading_time = 0;
 
 		double front_left_velocity = 0.0;
         double front_right_velocity = 0.0;
