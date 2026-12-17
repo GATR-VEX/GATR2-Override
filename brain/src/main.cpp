@@ -8,6 +8,7 @@
 
 #include "pros/screen.h"
 
+#include "debug.h"
 #include "localization.h"
 
 #include "subsystems/drivetrain.h"
@@ -29,6 +30,23 @@ namespace {
         AUTONOMOUS,
         TELEOP
     };
+
+    const char* modeName(RobotMode mode) {
+        switch (mode) {
+            case RobotMode::DISABLED: return "DISABLED";
+            case RobotMode::AUTONOMOUS: return "AUTONOMOUS";
+            default: return "DRIVER";
+        }
+    }
+
+    // What the drivetrain is running, for the debug report.
+    const char* driveCommand(Drivetrain& drivetrain) {
+        const auto* running = Scheduler::getRequiring(&drivetrain);
+        if (running == nullptr) {
+            return "nothing";
+        }
+        return running == Scheduler::getDefaultCommand(&drivetrain) ? "teleopDrive (default)" : "another command";
+    }
 
     RobotMode getRobotMode() {
         if (pros::competition::is_disabled()) {
@@ -113,11 +131,13 @@ namespace {
         uint32_t loops = 0;
 
         RobotMode previous_mode = RobotMode::DISABLED;
+        debug::log("scheduler: first loop, mode %s", modeName(getRobotMode()));
 
         while (true) {
             const RobotMode mode = getRobotMode();
 
             if (mode != previous_mode) {
+                debug::log("scheduler: mode %s -> %s", modeName(previous_mode), modeName(mode));
                 Scheduler::cancelAll();
 
                 if (mode == RobotMode::AUTONOMOUS) {
@@ -127,7 +147,9 @@ namespace {
                 previous_mode = mode;
             }
 
+            const auto run_start = pros::micros();
             Scheduler::run();
+            debug::noteSchedulerLoop(static_cast<uint32_t>(pros::micros() - run_start), driveCommand(drivetrain));
             if (++loops % kScreenLoops == 0) {
                 showPose();
             }
@@ -137,8 +159,13 @@ namespace {
 }
 
 void initialize() {
+    debug::start();
+    debug::log("init: start");
+
     pros::screen::print(pros::E_TEXT_MEDIUM, 0, "IMU calibrating, keep still");
-    const bool started = localizer.start(); // about 2 s
+    debug::log("init: localizer.start(), IMU calibrating, about 2 s");
+    const bool started = localizer.start();
+    debug::log("init: localizer %s", started ? "running" : "DID NOT START");
     std::printf("%s\n", localizer.describe().c_str());
     localizer.setPose(kStartPose);
     pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", started ? "localizer running" : "localizer did not start, see terminal");
@@ -150,6 +177,8 @@ void initialize() {
 	static Arm arm;
 	static Manipulator manipulator;
 
+    debug::log("init: subsystems constructed");
+
 	Scheduler::registerSubsystem(&drivetrain);
     Scheduler::registerSubsystem(&elevator);
 	Scheduler::registerSubsystem(&arm);
@@ -158,6 +187,7 @@ void initialize() {
     configureBindings(controller, drivetrain, elevator, arm, manipulator);
 
     static pros::Task scheduler_task([] { schedulerLoop(drivetrain); }, "Command Scheduler");
+    debug::log("init: done, scheduler task started");
 }
 
 void disabled() {}
