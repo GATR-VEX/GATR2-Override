@@ -26,11 +26,18 @@ namespace {
     // Brain screen refresh, in scheduler loops.
     constexpr uint32_t kScreenLoops = 10;
 
-    // Driver control. Field relative: the stick pushes toward a field
-    // direction, otherwise relative to where the robot faces. Heading hold:
-    // with the turn stick centred, driving keeps the heading.
-    constexpr bool kFieldRelative = false;
-    constexpr bool kHoldHeading   = true;
+    // Driver control.
+    //   kTank:         left stick Y drives the left side, right stick Y the right. No strafing.
+    //   kRobotCentric: left stick drives and strafes relative to the robot, right stick X turns.
+    //   kFieldCentric: as kRobotCentric, but the left stick pushes toward a field direction.
+    enum class DriveMode { kTank, kRobotCentric, kFieldCentric };
+    constexpr DriveMode kDriveMode = DriveMode::kTank;
+
+    // With no turn asked for, driving keeps the heading. In tank that is the two
+    // sticks within about 10% of each other.
+    constexpr bool kHoldHeading = true;
+
+    constexpr bool kTank = kDriveMode == DriveMode::kTank;
 
     enum class RobotMode {
         DISABLED,
@@ -98,17 +105,17 @@ namespace {
 		Scheduler::setDefaultCommand(
 			&drivetrain,
 			drivetrain.teleopDrive(
-        		[&controller] {
-            		return controller.getLeftY();
+        		[&controller] { // forward
+            		return kTank ? (controller.getLeftY() + controller.getRightY()) / 2 : controller.getLeftY();
         		},
-        		[&controller] {
-            		return -controller.getLeftX();
+        		[&controller] { // left
+            		return kTank ? 0.0 : -controller.getLeftX();
         		},
-        		[&controller] {
-            		return -controller.getRightX();
+        		[&controller] { // counterclockwise
+            		return kTank ? (controller.getRightY() - controller.getLeftY()) / 2 : -controller.getRightX();
         		},
         		[] {
-            		return kFieldRelative;
+            		return kDriveMode == DriveMode::kFieldCentric;
         		},
         		[] {
             		return kHoldHeading;
