@@ -27,17 +27,36 @@ namespace {
     constexpr uint32_t kScreenLoops = 10;
 
     // Driver control.
+    //   kArcade:       left stick Y drives forward and back, right stick X turns. No strafing.
     //   kTank:         left stick Y drives the left side, right stick Y the right. No strafing.
     //   kRobotCentric: left stick drives and strafes relative to the robot, right stick X turns.
     //   kFieldCentric: as kRobotCentric, but the left stick pushes toward a field direction.
-    enum class DriveMode { kTank, kRobotCentric, kFieldCentric };
-    constexpr DriveMode kDriveMode = DriveMode::kTank;
+    enum class DriveMode { kArcade, kTank, kRobotCentric, kFieldCentric };
+    constexpr DriveMode kDriveMode = DriveMode::kArcade;
 
     // With no turn asked for, driving keeps the heading. In tank that is the two
     // sticks within about 10% of each other.
     constexpr bool kHoldHeading = true;
 
-    constexpr bool kTank = kDriveMode == DriveMode::kTank;
+    // The sticks as drive inputs, each -1..1.
+    double forwardInput(CommandController& controller) {
+        if (kDriveMode == DriveMode::kTank) {
+            return (controller.getLeftY() + controller.getRightY()) / 2;
+        }
+        return controller.getLeftY();
+    }
+
+    double leftInput(CommandController& controller) {
+        const bool strafes = kDriveMode == DriveMode::kRobotCentric || kDriveMode == DriveMode::kFieldCentric;
+        return strafes ? -controller.getLeftX() : 0.0;
+    }
+
+    double counterclockwiseInput(CommandController& controller) {
+        if (kDriveMode == DriveMode::kTank) {
+            return (controller.getRightY() - controller.getLeftY()) / 2;
+        }
+        return -controller.getRightX();
+    }
 
     enum class RobotMode {
         DISABLED,
@@ -105,14 +124,14 @@ namespace {
 		Scheduler::setDefaultCommand(
 			&drivetrain,
 			drivetrain.teleopDrive(
-        		[&controller] { // forward
-            		return kTank ? (controller.getLeftY() + controller.getRightY()) / 2 : controller.getLeftY();
+        		[&controller] {
+            		return forwardInput(controller);
         		},
-        		[&controller] { // left
-            		return kTank ? 0.0 : -controller.getLeftX();
+        		[&controller] {
+            		return leftInput(controller);
         		},
-        		[&controller] { // counterclockwise
-            		return kTank ? (controller.getRightY() - controller.getLeftY()) / 2 : -controller.getRightX();
+        		[&controller] {
+            		return counterclockwiseInput(controller);
         		},
         		[] {
             		return kDriveMode == DriveMode::kFieldCentric;
