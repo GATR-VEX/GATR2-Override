@@ -7,11 +7,8 @@
 #include "pros/screen.h"
 
 namespace k {
-	// The end effector is a differential, driven here as two separate motors held
-	// in brake hold, as on main. Pivot was 18 and roller 17; which is which on
-	// 15 and 16 is unconfirmed.
-	static constexpr int PIVOT_MOTOR_ID = 16;
-	static constexpr int ROLLER_MOTOR_ID = 15;
+	static constexpr int PIVOT_MOTOR_ID = 13;
+	static constexpr int ROLLER_MOTOR_ID = 14;
 
 	static constexpr double PIVOT_GEAR_RATIO = (24.0 / 20.0) * 1.5;
 	static constexpr double ROLLER_GEAR_RATIO = (60.0 / 20.0);
