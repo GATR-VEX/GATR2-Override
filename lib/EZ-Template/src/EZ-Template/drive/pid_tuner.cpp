@@ -7,7 +7,7 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #include "EZ-Template/drive/drive.hpp"
 #include "EZ-Template/sdcard.hpp"
 #include "EZ-Template/util.hpp"
-#include "liblvgl/llemu.hpp"
+#include "pros/llemu.hpp"  // GATR2: was liblvgl/llemu.hpp, not installed
 #include "pros/llemu.hpp"
 #include "pros/misc.h"
 
@@ -27,7 +27,7 @@ void Drive::pid_tuner_brain_init() {
   last_auton_selector_state = ez::as::enabled();
   // Shut off auton selector
   ez::as::shutdown();
-  pros::lcd::initialize();
+  if (ez::util::lcd_available()) pros::lcd::initialize();  // GATR2
 }
 
 // Toggle printing to brain
@@ -41,7 +41,7 @@ void Drive::pid_tuner_print_brain_set(bool input) {
       pid_tuner_lcd_b = input;
       if (last_auton_selector_state) {
         ez::as::initialize();
-      } else {
+      } else if (ez::util::lcd_available()) {  // GATR2
         pros::lcd::shutdown();
       }
     }
@@ -72,7 +72,7 @@ void Drive::pid_tuner_disable() {
   opcontrol_curve_buttons_toggle(last_controller_curve_state);
   if (last_auton_selector_state) {
     ez::as::initialize();
-  } else {
+  } else if (ez::util::lcd_available()) {  // GATR2
     pros::lcd::shutdown();
   }
 }

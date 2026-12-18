@@ -4,14 +4,14 @@ License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at http://mozilla.org/MPL/2.0/.
 */
 
-#include "sdcard.hpp"
+#include "EZ-Template/sdcard.hpp"  // GATR2: was "sdcard.hpp"
 
 #include <filesystem>
 
-#include "auton_selector.hpp"
-#include "liblvgl/llemu.hpp"
+#include "EZ-Template/auton_selector.hpp"  // GATR2: was "auton_selector.hpp"
+#include "pros/llemu.hpp"  // GATR2: was liblvgl/llemu.hpp, not installed
 #include "pros/llemu.hpp"
-#include "util.hpp"
+#include "EZ-Template/util.hpp"  // GATR2: was "util.hpp"
 
 namespace ez::as {
 AutonSelector auton_selector{};
@@ -56,7 +56,7 @@ void print_page() {
     auto_sd_update();
     auton_selector.selected_auton_print();
   } else {
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 8 && ez::util::lcd_available(); i++)  // GATR2: lcd check
       pros::lcd::clear_line(i);
     screen_print("Page " + std::to_string(auton_selector.auton_page_current + 1) + " - Blank page " + std::to_string(page_blank_current() + 1));
   }
@@ -117,6 +117,8 @@ int page_blank_amount() {
 }
 
 void initialize() {
+  if (!ez::util::lcd_available()) return;  // GATR2: the selector needs the llemu screen
+
   // Initialize auto selector and LLEMU
   pros::lcd::initialize();
   ez::as::auton_selector_initialize();
@@ -130,9 +132,11 @@ void initialize() {
 }
 
 void shutdown() {
-  pros::lcd::shutdown();
-  pros::lcd::register_btn0_cb(nullptr);
-  pros::lcd::register_btn2_cb(nullptr);
+  if (ez::util::lcd_available()) {  // GATR2
+    pros::lcd::shutdown();
+    pros::lcd::register_btn0_cb(nullptr);
+    pros::lcd::register_btn2_cb(nullptr);
+  }
 
   auton_selector_running = false;
 }

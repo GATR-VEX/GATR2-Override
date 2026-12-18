@@ -6,6 +6,7 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #pragma once
 
+#include <atomic>  // GATR2
 #include <functional>
 #include <iostream>
 #include <tuple>
@@ -1325,8 +1326,28 @@ class Drive {
 
   /**
    * Returns the current imu rotation value in degrees.
+   *
+   * GATR2: with odom_external_set(), the external pose's theta instead.
    */
   double drive_imu_get();
+
+  /**
+   * GATR2: takes the pose from somewhere else in place of EZ-Template's IMU and
+   * odometry. Heading, odometry, and every pose set go through these two.
+   * EZ-Template then never resets or calibrates its own IMU.
+   *
+   * \param get
+   *        the pose in EZ-Template's frame: x right, y forward at theta 0,
+   *        theta in degrees clockwise and not wrapped
+   * \param set
+   *        moves the pose to the one given, same frame
+   */
+  void odom_external_set(std::function<ez::pose()> get, std::function<void(ez::pose)> set);
+
+  /**
+   * GATR2: true after odom_external_set(). Call that once, in initialize().
+   */
+  bool odom_external_enabled();
 
   /**
    * Returns the current imu accel x + accel y value.
@@ -3453,6 +3474,11 @@ class Drive {
   double angle_rad = 0.0;
   double global_track_width = 0.0;
   bool odometry_enabled = true;
+  // GATR2: see odom_external_set(). ez_auto runs from construction, so the
+  // two are only read once external_pose_ready is set, and never change after.
+  std::function<ez::pose()> external_pose_get;
+  std::function<void(ez::pose)> external_pose_set;
+  std::atomic<bool> external_pose_ready{false};
   pose odom_target = {0.0, 0.0, 0.0};
   pose odom_current = {0.0, 0.0, 0.0};
   pose odom_second_to_last = {0.0, 0.0, 0.0};

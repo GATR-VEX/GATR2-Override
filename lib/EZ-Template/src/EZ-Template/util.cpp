@@ -5,11 +5,14 @@ file, You can obtain one at http://mozilla.org/MPL/2.0/.
 */
 
 #include "EZ-Template/api.hpp"
-#include "liblvgl/llemu.hpp"
+#include "pros/llemu.hpp"  // GATR2: was liblvgl/llemu.hpp, not installed
 #include "pros/llemu.hpp"
 #include "pros/misc.h"
 
 pros::Controller master(pros::E_CONTROLLER_MASTER);
+
+// GATR2: see util.hpp.
+bool ez::util::lcd_available() { return &pros::lcd::initialize != nullptr; }
 
 namespace ez {
 int mode = DISABLE;
@@ -91,6 +94,7 @@ void screen_print(std::string text, int line) {
       temp += text[i];
     }
   }
+  if (!ez::util::lcd_available()) return;  // GATR2
   for (auto i : texts) {
     if (CurrAutoLine > 7) {
       pros::lcd::clear();

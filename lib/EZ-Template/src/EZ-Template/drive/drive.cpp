@@ -330,11 +330,32 @@ double Drive::drive_mA_left() { return left_motors.front().get_current_draw(); }
 bool Drive::drive_current_left_over() { return left_motors.front().is_over_current(); }
 
 void Drive::drive_imu_reset(double new_heading) {
-  imu.set_rotation(new_heading);
+  if (odom_external_enabled()) {  // GATR2
+    ez::pose current = external_pose_get();
+    current.theta = new_heading;
+    external_pose_set(current);
+  } else {
+    imu.set_rotation(new_heading);
+  }
   angle_rad = util::to_rad(new_heading);
   t_last = angle_rad;
 }
-double Drive::drive_imu_get() { return imu.get_rotation() * IMU_SCALER; }
+double Drive::drive_imu_get() {
+  if (odom_external_enabled()) return external_pose_get().theta;  // GATR2
+  return imu.get_rotation() * IMU_SCALER;
+}
+
+// GATR2
+void Drive::odom_external_set(std::function<ez::pose()> get, std::function<void(ez::pose)> set) {
+  if (external_pose_ready || !get || !set) return;
+  external_pose_get = std::move(get);
+  external_pose_set = std::move(set);
+  // Nothing to calibrate here: whatever gives the pose owns the IMU.
+  imu_calibration_complete = true;
+  imu_calibrate_took_too_long = false;
+  external_pose_ready = true;
+}
+bool Drive::odom_external_enabled() { return external_pose_ready; }
 double Drive::drive_imu_accel_get() { return imu.get_accel().x + imu.get_accel().y; }
 
 void Drive::drive_imu_scaler_set(double scaler) { IMU_SCALER = scaler; }
@@ -342,7 +363,7 @@ double Drive::drive_imu_scaler_get() { return IMU_SCALER; }
 
 void Drive::drive_imu_display_loading(int iter) {
   // If the lcd is already initialized, don't run this function
-  if (pros::lcd::is_initialized()) return;
+  if (ez::util::lcd_available() && pros::lcd::is_initialized()) return;  // GATR2: lcd check
 
   // Border
   int border = 50;
@@ -372,6 +393,7 @@ void Drive::drive_imu_display_loading(int iter) {
 }
 
 bool Drive::drive_imu_calibrate(bool run_loading_animation) {
+  if (odom_external_enabled()) return true;  // GATR2: never reset an IMU the pose source uses
   imu_calibration_complete = false;
   imu.reset();
   int iter = 0;

@@ -2,6 +2,7 @@
 # Libraries from lib/ for a PROS project, built into $(BINDIR)/lib/.
 #   locagatr    robot pose. Needs GATR2_BRAIN_LIBS := locagatr
 #   navigatr    path following
+#   eztemplate  EZ-Template 3.2.2 drive, changed to take its pose from the localizer
 # Include it on both sides of common.mk:
 #
 #   GATR2_LIB_ROOT ?= ../lib
@@ -59,6 +60,32 @@ GATR2_LIB_SRC_core := \
 
 GATR2_LIB_INC_core := \
 	$(GATR2_LIB_ROOT)/core/include
+
+GATR2_LIB_SRC_eztemplate := \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/auton.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/auton_selector.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/PID.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/piston.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/sdcard.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/slew.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/tracking_wheel.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/util.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/drive.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/exit_conditions.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/pid_tasks.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/pid_tuner.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/pto.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/purepursuit_math.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/tracking.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/user_input.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/set_pid/set_drive_pid.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/set_pid/set_odom_pid.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/set_pid/set_pid.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/set_pid/set_swing_pid.cpp \
+	$(GATR2_LIB_ROOT)/EZ-Template/src/EZ-Template/drive/set_pid/set_turn_pid.cpp
+
+GATR2_LIB_INC_eztemplate := \
+	$(GATR2_LIB_ROOT)/EZ-Template/include
 
 GATR2_LIB_SRC := $(foreach lib,$(GATR2_LIBS),$(GATR2_LIB_SRC_$(lib)))
 GATR2_LIB_OBJ := $(patsubst $(GATR2_LIB_ROOT)/%,$(BINDIR)/lib/%.o,$(GATR2_LIB_SRC))

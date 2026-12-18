@@ -23,6 +23,15 @@ using namespace okapi::literals;
  */
 extern pros::Controller master;
 
+namespace ez::util {
+/**
+ * GATR2: whether the llemu calls (pros::lcd) are linked in. They come from
+ * liblvgl, which this project does not install; without it each is a null weak
+ * symbol, and EZ-Template checks this before calling one.
+ */
+bool lcd_available();
+}  // namespace ez::util
+
 namespace ez {
 
 /**

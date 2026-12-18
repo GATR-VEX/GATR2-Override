@@ -7,6 +7,7 @@ this folder. The control board link is in GATR2-Electronics.
 |---|---|
 | [locaGATR](locaGATR/README.md) | Robot pose: `getPose()`, `getX()` and so on |
 | [navigatr](navigatr/README.md) | Path following: a velocity command toward the next point |
+| [EZ-Template](EZ-Template/README.md) | EZ-Template 3.2.2 drive, taking its pose from locaGATR |
 
 ## In the PROS project
 

@@ -12,6 +12,11 @@ using namespace ez;
 
 // Sets and gets
 void Drive::odom_x_set(double x) {
+  if (odom_external_enabled()) {  // GATR2
+    ez::pose current = external_pose_get();
+    current.x = x;
+    external_pose_set(current);
+  }
   odom_current.x = x;
   l_pose.x = x;
   r_pose.x = x;
@@ -20,6 +25,11 @@ void Drive::odom_x_set(double x) {
 }
 void Drive::odom_x_set(okapi::QLength p_x) { odom_x_set(p_x.convert(okapi::inch)); }
 void Drive::odom_y_set(double y) {
+  if (odom_external_enabled()) {  // GATR2
+    ez::pose current = external_pose_get();
+    current.y = y;
+    external_pose_set(current);
+  }
   odom_current.y = y;
   l_pose.y = y;
   r_pose.y = y;
@@ -128,6 +138,19 @@ ez::pose Drive::solve_xy_horiz(float p_track_width, float current_t, float delta
 // pose central_pose;
 // Tracking based on https://wiki.purduesigbots.com/software/odometry
 void Drive::ez_tracking_task() {
+  // GATR2: the pose comes from elsewhere, see odom_external_set(). The rest
+  // of this function is EZ-Template's own odometry.
+  if (odom_external_enabled()) {
+    odom_current = external_pose_get();
+    xy_current_fake = fabs(is_past_target({0.0, 0.0}, odom_pose_get()));
+    if (!was_odom_just_set)
+      xy_delta_fake = fabs(xy_current_fake - xy_last_fake);
+    else
+      was_odom_just_set = false;
+    xy_last_fake = xy_current_fake;
+    return;
+  }
+
   // Don't let this function run if odom is disabled
   // and make sure all the "lasts" are 0
   if (!imu_calibration_complete || !odometry_enabled) {
