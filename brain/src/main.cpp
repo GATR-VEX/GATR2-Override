@@ -10,10 +10,10 @@
 
 #include "pros/screen.h"
 
+#include "chassis.h"
 #include "debug.h"
 #include "localization.h"
 
-#include "subsystems/drivetrain.h"
 #include "subsystems/elevator.h"
 #include "subsystems/arm.h"
 #include "subsystems/manipulator.h"
@@ -27,37 +27,11 @@ namespace {
     // Brain screen refresh, in scheduler loops.
     constexpr uint32_t kScreenLoops = 10;
 
-    // Driver control.
-    //   kArcade:       left stick Y drives forward and back, right stick X turns. No strafing.
-    //   kTank:         left stick Y drives the left side, right stick Y the right. No strafing.
-    //   kRobotCentric: left stick drives and strafes relative to the robot, right stick X turns.
-    //   kFieldCentric: as kRobotCentric, but the left stick pushes toward a field direction.
-    enum class DriveMode { kArcade, kTank, kRobotCentric, kFieldCentric };
+    // Driver control, by EZ-Template in opcontrol().
+    //   kArcade: left stick Y drives forward and back, right stick X turns.
+    //   kTank:   left stick Y drives the left side, right stick Y the right.
+    enum class DriveMode { kArcade, kTank };
     constexpr DriveMode kDriveMode = DriveMode::kArcade;
-
-    // With no turn asked for, driving keeps the heading. In tank that is the two
-    // sticks within about 10% of each other.
-    constexpr bool kHoldHeading = false;
-
-    // The sticks as drive inputs, each -1..1.
-    double forwardInput(CommandController& controller) {
-        if (kDriveMode == DriveMode::kTank) {
-            return (controller.getLeftY() + controller.getRightY()) / 2;
-        }
-        return controller.getLeftY();
-    }
-
-    double leftInput(CommandController& controller) {
-        const bool strafes = kDriveMode == DriveMode::kRobotCentric || kDriveMode == DriveMode::kFieldCentric;
-        return strafes ? -controller.getLeftX() : 0.0;
-    }
-
-    double counterclockwiseInput(CommandController& controller) {
-        if (kDriveMode == DriveMode::kTank) {
-            return (controller.getRightY() - controller.getLeftY()) / 2;
-        }
-        return -controller.getRightX();
-    }
 
     enum class RobotMode {
         DISABLED,
@@ -121,28 +95,7 @@ namespace {
         return RobotMode::TELEOP;
     }
 
-    void configureBindings(CommandController& controller, Drivetrain& drivetrain, Elevator& elevator, Arm& arm, Manipulator& manipulator) {
-		Scheduler::setDefaultCommand(
-			&drivetrain,
-			drivetrain.teleopDrive(
-        		[&controller] {
-            		return forwardInput(controller);
-        		},
-        		[&controller] {
-            		return leftInput(controller);
-        		},
-        		[&controller] {
-            		return counterclockwiseInput(controller);
-        		},
-        		[] {
-            		return kDriveMode == DriveMode::kFieldCentric;
-        		},
-        		[] {
-            		return kHoldHeading;
-        		}
-			)
-		);
-
+    void configureBindings(CommandController& controller, Elevator& elevator, Arm& arm, Manipulator& manipulator) {
 		Scheduler::setDefaultCommand(
             &elevator,
             elevator.manual(
@@ -217,11 +170,10 @@ namespace {
     }
 
 
-    // Test route: 24 in forward, then 24 in left, ending facing +y.
-    CommandPtr autonomousRoutine(Drivetrain& drivetrain) {
+    // The drive's part of autonomous is in autonomous(), by EZ-Template.
+    CommandPtr autonomousRoutine() {
         return commands::sequence(
-            commands::runOnce([] { localizer.setPose(kStartPose); }),
-            drivetrain.followPath({{31.5, 69.5}, {31.5, 93.5}}, 90).withTimeout(10)
+            commands::print("No autonomous routine for the subsystems yet")
         );
     }
 
@@ -230,7 +182,7 @@ namespace {
         pros::screen::print(pros::E_TEXT_MEDIUM, 1, "x %8.2f  y %8.2f  h %6.1f", pose.x, pose.y, pose.heading);
     }
 
-    void schedulerLoop(Drivetrain& drivetrain, std::vector<Watched>& watched) {
+    void schedulerLoop(std::vector<Watched>& watched) {
         uint32_t now = pros::millis();
         uint32_t loops = 0;
 
@@ -245,7 +197,7 @@ namespace {
                 Scheduler::cancelAll();
 
                 if (mode == RobotMode::AUTONOMOUS) {
-                    autonomousRoutine(drivetrain).schedule();
+                    autonomousRoutine().schedule();
                 }
 
                 previous_mode = mode;
@@ -275,26 +227,35 @@ void initialize() {
     localizer.setPose(kStartPose);
     pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", started ? "localizer running" : "localizer did not start, see terminal");
 
+    // The drive: EZ-Template, its pose from the localizer. Its curve buttons
+    // are off, since A and Y are presets.
+    connectChassisToLocalizer();
+    chassis.opcontrol_curve_buttons_toggle(false);
+    chassis.opcontrol_drive_activebrake_set(0.0);
+    chassis.opcontrol_curve_default_set(0.0, 0.0);
+    chassis.initialize();
+    debug::log("init: chassis connected to the localizer");
+
     static CommandController controller(pros::E_CONTROLLER_MASTER);
 
-	static Drivetrain drivetrain;
+	// Rohan's Drivetrain (mecanum) is not built while EZ-Template drives the
+	// same motors as a tank drive. Kept for when the mecanum wheels go back on.
     static Elevator elevator;
 	static Arm arm;
 	static Manipulator manipulator;
 
     debug::log("init: subsystems constructed");
 
-	Scheduler::registerSubsystem(&drivetrain);
     Scheduler::registerSubsystem(&elevator);
 	Scheduler::registerSubsystem(&arm);
 	Scheduler::registerSubsystem(&manipulator);
 
-    configureBindings(controller, drivetrain, elevator, arm, manipulator);
+    configureBindings(controller, elevator, arm, manipulator);
 
     static std::vector<Watched> watched{
-        {"drive", &drivetrain}, {"lift", &elevator}, {"arm", &arm}, {"effector", &manipulator}};
+        {"lift", &elevator}, {"arm", &arm}, {"effector", &manipulator}};
 
-    static pros::Task scheduler_task([] { schedulerLoop(drivetrain, watched); }, "Command Scheduler");
+    static pros::Task scheduler_task([] { schedulerLoop(watched); }, "Command Scheduler");
     debug::log("init: done, scheduler task started");
 }
 
@@ -302,6 +263,22 @@ void disabled() {}
 
 void competition_initialize() {}
 
-void autonomous() {}
+// EZ-Template autonomous moves go here. The pose stays where initialize() set
+// it: resetting it here would move the localizer's too.
+void autonomous() {
+    chassis.pid_targets_reset();
+    chassis.drive_sensor_reset();
+    chassis.drive_brake_set(pros::E_MOTOR_BRAKE_HOLD);
+}
 
-void opcontrol() {}
+void opcontrol() {
+    chassis.drive_brake_set(pros::E_MOTOR_BRAKE_COAST);
+    while (true) {
+        if (kDriveMode == DriveMode::kTank) {
+            chassis.opcontrol_tank();
+        } else {
+            chassis.opcontrol_arcade_standard(ez::SPLIT);
+        }
+        pros::delay(ez::util::DELAY_TIME);
+    }
+}
