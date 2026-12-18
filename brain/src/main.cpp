@@ -180,6 +180,7 @@ namespace {
 
     void showPose() {
         const auto pose = localizer.getPose();
+        pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", debug::localizerHealth().text);
         pros::screen::print(pros::E_TEXT_MEDIUM, 1, "x %8.2f  y %8.2f  h %6.1f", pose.x, pose.y, pose.heading);
     }
 
@@ -223,10 +224,10 @@ void initialize() {
     pros::screen::print(pros::E_TEXT_MEDIUM, 0, "IMU calibrating, keep still");
     debug::log("init: localizer.start(), IMU calibrating, about 2 s");
     const bool started = localizer.start();
-    debug::log("init: localizer %s", started ? "running" : "DID NOT START");
+    debug::log("init: localizer %s", started ? "started" : "DID NOT START");
     std::printf("%s\n", localizer.describe().c_str());
     localizer.setPose(kStartPose);
-    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", started ? "localizer running" : "localizer did not start, see terminal");
+    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", debug::localizerHealth().text);
 
     // The drive: EZ-Template, its pose from the localizer. Its curve buttons
     // are off, since A and Y are presets.
@@ -265,8 +266,6 @@ void disabled() {}
 
 void competition_initialize() {}
 
-// The drive's routines are in autons.cpp. The pose stays where initialize()
-// set it: resetting it here would move the localizer's too.
 void autonomous() {
     chassis.pid_targets_reset();
     chassis.drive_sensor_reset();
@@ -277,8 +276,6 @@ void autonomous() {
 void opcontrol() {
     chassis.drive_brake_set(pros::E_MOTOR_BRAKE_COAST);
     while (true) {
-        // Off competition control, hold L1 and press RIGHT to run the
-        // autonomous routine from here. Neither button does anything else.
         if (!pros::competition::is_connected() && master.get_digital(pros::E_CONTROLLER_DIGITAL_L1) &&
             master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
             debug::log("auton test: start");

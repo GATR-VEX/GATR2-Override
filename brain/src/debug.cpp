@@ -117,13 +117,28 @@ const char* deviceName(pros::c::v5_device_e_t type) {
 
 bool isMotor(int port) { return pros::c::get_plugged_type(port) == pros::c::E_DEVICE_MOTOR; }
 
-// One line per call, X, Y and H in turn. Padded so a shorter number clears the last.
+// One line per call, X, Y and H in turn. A frozen value says STALE in place of
+// its unit. Padded so a shorter line clears the last.
 void showPoseOnController(Ticks line) {
-    const auto pose = localizer.getPose();
+    const auto pose   = localizer.getPose();
+    const auto health = localizerHealth();
+    const char* xy    = health.xy_live ? "in" : "STALE";
     switch (line % 3) {
-        case 0: pros::c::controller_print(kController, 0, 0, "X %8.2f in    ", pose.x); break;
-        case 1: pros::c::controller_print(kController, 1, 0, "Y %8.2f in    ", pose.y); break;
-        default: pros::c::controller_print(kController, 2, 0, "H %8.2f deg   ", pose.heading); break;
+        case 0: pros::c::controller_print(kController, 0, 0, "X %8.2f %-5s ", pose.x, xy); break;
+        case 1: pros::c::controller_print(kController, 1, 0, "Y %8.2f %-5s ", pose.y, xy); break;
+        default:
+            pros::c::controller_print(kController, 2, 0, "H %8.2f %-5s ", pose.heading,
+                                      health.heading_live ? "deg" : "STALE");
+            break;
+    }
+}
+
+// Logs the localizer's health when it changes, so an unplug shows on the terminal.
+void logHealthChange(const char*& last) {
+    const char* now = localizerHealth().text;
+    if (now != last) {
+        log("localizer: %s", now);
+        last = now;
     }
 }
 
@@ -163,9 +178,10 @@ void report(uint32_t loops_since) {
                 static_cast<long>(stick(pros::E_CONTROLLER_ANALOG_RIGHT_X)),
                 static_cast<long>(stick(pros::E_CONTROLLER_ANALOG_RIGHT_Y)), buttonNames(heldButtons()).c_str());
     std::printf("            pose x %8.2f y %8.2f h %7.2f | vel fwd %6.1f left %6.1f in/s turn %6.1f deg/s | "
-                "localizer ticks %lu overruns %lu\n",
+                "localizer ticks %lu overruns %lu | %s\n",
                 pose.x, pose.y, pose.heading, vel.forward, vel.left, vel.turn,
-                static_cast<unsigned long>(status.ticks), static_cast<unsigned long>(status.overruns));
+                static_cast<unsigned long>(status.ticks), static_cast<unsigned long>(status.overruns),
+                localizerHealth().text);
     std::printf("            motor volts%s\n", motors.empty() ? " none plugged in" : motors.c_str());
 }
 
@@ -210,14 +226,16 @@ void run(void*) {
     log("debug: task running, report every %lu ms, detail every %lu ms",
         static_cast<unsigned long>(kReportTicks * kTickMs), static_cast<unsigned long>(kDetailTicks * kTickMs));
 
-    Ticks      tick       = 0;
-    uint32_t   loops_last = 0;
-    ButtonMask buttons    = 0;
+    Ticks       tick       = 0;
+    uint32_t    loops_last = 0;
+    ButtonMask  buttons    = 0;
+    const char* health     = nullptr;
     uint32_t   next       = pros::millis();
     while (true) {
         const auto held = heldButtons();
         logButtonChanges(held, buttons);
         buttons = held;
+        logHealthChange(health);
 
         if (tick % kControllerTicks == 0) {
             showPoseOnController(tick / kControllerTicks);
@@ -237,6 +255,26 @@ void run(void*) {
 }
 
 } // namespace
+
+LocalizerHealth localizerHealth() {
+    const auto status = localizer.getStatus();
+    const auto& board = status.sensors.board;
+    const bool  xy    = board.port_open && board.fresh;
+    const bool  imu   = status.sensors.imu.has_value();
+    if (status.ticks == 0) {
+        return {false, false, "localizer not running, see terminal"};
+    }
+    if (!board.port_open) {
+        return {false, imu, imu ? "LOST: no board port, x y frozen" : "LOST: no board port, no IMU, all frozen"};
+    }
+    if (!board.fresh) {
+        return {false, imu, imu ? "LOST: board not streaming, x y frozen" : "LOST: board and IMU, all frozen"};
+    }
+    if (!imu) {
+        return {xy, false, "LOST: no IMU, heading frozen"};
+    }
+    return {true, true, "localizer tracking"};
+}
 
 void start() {
     static bool started = false;
