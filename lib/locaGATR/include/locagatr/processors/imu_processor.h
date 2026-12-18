@@ -12,7 +12,8 @@ namespace locagatr
 class ImuProcessor : public Processor {
   public:
     struct Config {
-        const char* name = ""; // the measurement's name, e.g. "VEX_IMU"
+        const char* name      = "";  // the measurement's name, e.g. "VEX_IMU"
+        double      yaw_scale = 1.0; // true turn / turn the IMU reads
     };
 
     explicit ImuProcessor(const Config& config) : config_(config) {}
@@ -26,7 +27,7 @@ class ImuProcessor : public Processor {
             return;
         }
         auto& m = motion.add(config_.name);
-        m.yaw   = sensors.imu->rotation;
+        m.yaw   = sensors.imu->rotation * config_.yaw_scale;
         m.pitch = sensors.imu->pitch;
         m.roll  = sensors.imu->roll;
     }

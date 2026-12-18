@@ -46,7 +46,8 @@ locagatr::ControlBoardSource control_board({.port = 17});
 
 // 2. Processing.
 locagatr::TrackingWheelProcessor tracking_wheels({.wheels = {kForwardTrackingWheel, kSidewaysTrackingWheel}});
-locagatr::ImuProcessor           imu({.name = "VEX_IMU"});
+// yaw_scale: 10 turns left read 3604.76 deg.
+locagatr::ImuProcessor           imu({.name = "VEX_IMU", .yaw_scale = 3600.0 / 3604.76});
 
 // 3. Estimation.
 locagatr::OdometryEstimator odometry({
