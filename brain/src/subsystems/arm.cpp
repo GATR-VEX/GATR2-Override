@@ -20,7 +20,7 @@ namespace k {
 	static constexpr double GEAR_RATIO = (32.0 / 16.0);
 	static constexpr double PI = std::numbers::pi_v<double>;
 
-	constexpr double INITIAL_POSITION = -105.0 * PI / 180.0;
+	constexpr double INITIAL_POSITION = -125.0 * PI / 180.0;
     constexpr double STOW_POSITION = INITIAL_POSITION;
 
 	constexpr double MIN_POSITION = INITIAL_POSITION;
@@ -32,13 +32,13 @@ namespace k {
 	constexpr int32_t MAX_VELOCITY = 100;
 }
 
-Arm::Arm(): motors({k::LEFT_MOTOR_ID, k::RIGHT_MOTOR_ID}) {
+Arm::Arm(): motors({k::LEFT_MOTOR_ID, /*k::RIGHT_MOTOR_ID*/}) {
 	motors.set_encoder_units(pros::MotorEncoderUnits::rotations);
 	motors.set_brake_mode_all(pros::MotorBrake::hold);
 	motors.set_gearing_all(pros::MotorGears::red);
 	motors.set_voltage_limit_all(k::VOLTAGE_LIMIT);
 	motors.set_current_limit_all(k::CURRENT_LIMIT);
-	motors.set_zero_position_all(-0.583334);
+	motors.set_zero_position_all(-0.694444);
 }
 
 void Arm::setVoltage(double volts) {

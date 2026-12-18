@@ -10,7 +10,7 @@ namespace k {
 	static constexpr int PIVOT_MOTOR_ID = 16;
 	static constexpr int ROLLER_MOTOR_ID = 15;
 
-	static constexpr double PIVOT_GEAR_RATIO = (24.0 / 20.0) * 1.5;
+	static constexpr double PIVOT_GEAR_RATIO = (25.0 / 20.0);
 	static constexpr double ROLLER_GEAR_RATIO = (60.0 / 20.0);
 	static constexpr double PI = std::numbers::pi_v<double>;
 
@@ -20,11 +20,11 @@ namespace k {
 	static constexpr double PIVOT_CURRENT_LIMIT = 2000;
 	static constexpr double ROLLER_CURRENT_LIMIT = 3000;
 
-	static constexpr double PIVOT_MAXIMUM_VELOCITY = 150;
+	static constexpr double PIVOT_MAXIMUM_VELOCITY = 75;
 
+	static constexpr double PIVOT_STARTING_POSITION = 30.528 * PI / 180.0;
 	static constexpr double PIVOT_POSITION_TOLERANCE = 5.0 * PI / 180.0;
     static constexpr double PIVOT_VELOCITY_TOLERANCE = 5.0 * PI / 180.0;
-    static constexpr double ROLLER_DIRECTION_DEADZONE = 5.0 * PI / 180.0;	
 }
 
 Manipulator::Manipulator(): pivot(k::PIVOT_MOTOR_ID), roller(k::ROLLER_MOTOR_ID) {
@@ -33,13 +33,16 @@ Manipulator::Manipulator(): pivot(k::PIVOT_MOTOR_ID), roller(k::ROLLER_MOTOR_ID)
 	pivot.set_gearing(pros::MotorGears::green);
 	pivot.set_voltage_limit(k::PIVOT_VOLTAGE_LIMIT);
 	pivot.set_current_limit(k::PIVOT_CURRENT_LIMIT);
-	pivot.tare_position_all();
+	pivot.set_zero_position_all(0.106);
 
 	roller.set_encoder_units(pros::MotorEncoderUnits::rotations);
 	roller.set_brake_mode(pros::MotorBrake::hold);
 	roller.set_gearing(pros::MotorGears::green);
 	roller.set_voltage_limit(k::ROLLER_VOLTAGE_LIMIT);
 	roller.set_current_limit(k::ROLLER_CURRENT_LIMIT);
+
+	pivot_target_position = k::PIVOT_STARTING_POSITION;
+	pivot_target_dirty = false;
 }
 
 void Manipulator::setPivotVoltage(double volts) {
@@ -81,6 +84,7 @@ void Manipulator::periodic() {
 
 void Manipulator::periodicAfterScheduler() {
     if (pros::competition::is_disabled()) return;
+	pros::screen::print(pros::E_TEXT_MEDIUM, 8, "Manipulator Position %.2f", pivot_current_position);
 
     if (!std::isfinite(pivot_current_position) || !std::isfinite(pivot_current_velocity) || !std::isfinite(pivot_target_position)) {
         pivot.brake();
@@ -91,7 +95,7 @@ void Manipulator::periodicAfterScheduler() {
     }
 
     if (pivot_target_dirty) {
-        const double rotations = pivot_target_position * k::PIVOT_GEAR_RATIO / (2.0 * k::PI);
+        const double rotations = (pivot_target_position) * k::PIVOT_GEAR_RATIO / (2.0 * k::PI);
 
         if (pivot.move_absolute(rotations, k::PIVOT_MAXIMUM_VELOCITY) == 1) {
             pivot_target_dirty = false;
@@ -101,7 +105,7 @@ void Manipulator::periodicAfterScheduler() {
         }
     }
 
-	pros::screen::print(pros::E_TEXT_MEDIUM, 3, "roller dir %.2f", getRollerDirection());
+	pros::screen::print(pros::E_TEXT_MEDIUM, 3, "roller dir %d", getRollerDirection());
 }
 
 double Manipulator::getPivotPosition() const {

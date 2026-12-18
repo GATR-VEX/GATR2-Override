@@ -1,4 +1,5 @@
 #include "main.h"
+#include "positions.h"
 
 #include "commands/scheduler.h"
 #include "commands/commands.h"
@@ -10,6 +11,7 @@
 #include "subsystems/elevator.h"
 #include "subsystems/arm.h"
 #include "subsystems/manipulator.h"
+#include <numbers>
 
 namespace {
     constexpr uint32_t LOOP_PERIOD_MS = 10;
@@ -19,6 +21,8 @@ namespace {
         AUTONOMOUS,
         TELEOP
     };
+
+	static constexpr double PI = std::numbers::pi_v<double>;
 
     RobotMode getRobotMode() {
         if (pros::competition::is_disabled()) {
@@ -40,13 +44,13 @@ namespace {
             		return controller.getLeftY();
         		},
         		[&controller] {
-            		return -controller.getLeftX();
+            		return -0;
         		},
         		[&controller] {
             		return -controller.getRightX();
         		},
         		[] {
-            		return true;
+            		return false;
         		}
 			)
 		);
@@ -63,15 +67,64 @@ namespace {
             )
         );
 
-		controller.b().whileTrue(
-			manipulator.runRollerVoltage(-12.0)
+		controller.up().onTrue(
+			manipulator.runRollerVoltage(9.0)
+		).onFalse(
+			manipulator.runRollerVoltage(0.0)
+
+		);
+
+		controller.down().onTrue(
+			manipulator.runRollerVoltage(-9.0)
+		).onFalse(
+			manipulator.runRollerVoltage(0.0)
+		);
+
+		controller.a().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::MATCHLOADER),
+					manipulator.runPivotToPosition(positions::manipulator::MATCHLOADER)
+				),
+				elevator.runToPosition(positions::elevator::RETRACTED)
+			)
 		);
 
 		controller.x().onTrue(
 			commands::sequence(
-				elevator.runToPosition(6.0),
-				arm.runToPosition(0.0)
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::HIGH_SCORING_POSITION),
+					manipulator.runPivotToPosition(positions::manipulator::SCORE_HIGH)
+				)
 			)
+		);
+
+		controller.y().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::LOW_SCORING_POSITION),
+					manipulator.runPivotToPosition(positions::manipulator::SCORE_LOW)
+				),
+				elevator.runToPosition(positions::elevator::PIN_SCORING_HEIGHT)
+			)
+		);
+
+		controller.b().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::STOWED),
+					manipulator.runPivotToPosition(positions::manipulator::STOWED)
+				),
+				elevator.runToPosition(positions::elevator::RETRACTED)
+			)
+		);
+
+		controller.l2().onTrue(
+			manipulator.runPivotToPosition(manipulator.getPivotPositionContinuous() + positions::PI)
 		);
     }
 
