@@ -1,22 +1,33 @@
 #pragma once
-#include "api.h"
 
+#include <vector>
 
-void manualWristControl();
+#include "commands/subsystem.h"
+#include "pros/motors.hpp"
 
-namespace wrist {
-	extern pros::Motor wrist1;
-    extern pros::Motor wrist2;
+class Wrist: public Subsystem {
+	private:
+		pros::Motor motor;
 
-	void set_position(double position, int speed);
-	void set_position_relative(double position);
-    void validateConnection();
-	void initialize();
-	void periodic(); //Runs Periodically
-    bool softResetCheck(double now, double preivous);
-    extern int wristPosition;
-    extern double wristAdjustment;
-    extern double motor1Lag;
-    extern double motor2Lag;
+		double current_position = 0.0;
+		double target_position = 0.0;
+		double current_velocity = 0.0;
+		double current = 0.0;
+		double temperature = 0.0;
 
-}
+		void setVoltage(double volts);
+
+		double getRawPosition(std::vector<double> positions);
+		double getRawVelocity(std::vector<double> velocities);
+	public:
+		Wrist();
+
+		void periodic() override;
+		void periodicAfterScheduler() override;
+
+		double getPosition() const;
+		double getVelocity() const;
+
+		CommandPtr runToPosition(double radians);
+};
+

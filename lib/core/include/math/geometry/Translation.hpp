@@ -74,7 +74,7 @@ namespace core {
 				return (*this - other).norm();
 			}
 
-			double distance_squared(const Translation& other) const {
+			constexpr double distance_squared(const Translation& other) const {
 				return (*this - other).norm_squared();
 			}
 
@@ -99,7 +99,7 @@ namespace core {
 				return *this + (other - *this) * std::clamp(t, 0.0, 1.0);
 			}
 
-			Translation nearest(const std::vector<Translation> translations) const {
+			Translation nearest(const std::vector<Translation>& translations) const {
 				if (translations.empty()) {
 					return *this;
 				}
