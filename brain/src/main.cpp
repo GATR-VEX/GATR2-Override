@@ -10,6 +10,7 @@
 
 #include "pros/screen.h"
 
+#include "autons.h"
 #include "chassis.h"
 #include "debug.h"
 #include "localization.h"
@@ -233,6 +234,7 @@ void initialize() {
     chassis.opcontrol_curve_buttons_toggle(false);
     chassis.opcontrol_drive_activebrake_set(0.0);
     chassis.opcontrol_curve_default_set(0.0, 0.0);
+    autons::setConstants();
     chassis.initialize();
     debug::log("init: chassis connected to the localizer");
 
@@ -263,17 +265,28 @@ void disabled() {}
 
 void competition_initialize() {}
 
-// EZ-Template autonomous moves go here. The pose stays where initialize() set
-// it: resetting it here would move the localizer's too.
+// The drive's routines are in autons.cpp. The pose stays where initialize()
+// set it: resetting it here would move the localizer's too.
 void autonomous() {
     chassis.pid_targets_reset();
     chassis.drive_sensor_reset();
     chassis.drive_brake_set(pros::E_MOTOR_BRAKE_HOLD);
+    autons::run();
 }
 
 void opcontrol() {
     chassis.drive_brake_set(pros::E_MOTOR_BRAKE_COAST);
     while (true) {
+        // Off competition control, hold L1 and press RIGHT to run the
+        // autonomous routine from here. Neither button does anything else.
+        if (!pros::competition::is_connected() && master.get_digital(pros::E_CONTROLLER_DIGITAL_L1) &&
+            master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
+            debug::log("auton test: start");
+            autonomous();
+            chassis.drive_brake_set(pros::E_MOTOR_BRAKE_COAST);
+            debug::log("auton test: done");
+        }
+
         if (kDriveMode == DriveMode::kTank) {
             chassis.opcontrol_tank();
         } else {
