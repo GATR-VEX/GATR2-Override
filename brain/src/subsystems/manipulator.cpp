@@ -7,8 +7,8 @@
 #include "pros/screen.h"
 
 namespace k {
-	static constexpr int PIVOT_MOTOR_ID = 18;
-	static constexpr int ROLLER_MOTOR_ID = 17;
+	static constexpr int PIVOT_MOTOR_ID = 16;
+	static constexpr int ROLLER_MOTOR_ID = 15;
 
 	static constexpr double PIVOT_GEAR_RATIO = (24.0 / 20.0) * 1.5;
 	static constexpr double ROLLER_GEAR_RATIO = (60.0 / 20.0);

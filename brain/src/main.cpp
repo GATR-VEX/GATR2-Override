@@ -63,24 +63,14 @@ namespace {
             )
         );
 
-		controller.a().onTrue(
-    		commands::sequence(
-        		commands::parallel(
-					elevator.runToPosition(3.5),
-            		arm.runToPosition(-3.14 / 4),
-            		manipulator.runPivotToPosition(3.14 / 2)
-        		)
-			)
-		);
-
 		controller.b().whileTrue(
 			manipulator.runRollerVoltage(-12.0)
 		);
 
 		controller.x().onTrue(
-			commands::parallel(
-				arm.runToPosition(-3.14/ 2.3),
-				manipulator.runPivotToPosition(0.0)
+			commands::sequence(
+				elevator.runToPosition(6.0),
+				arm.runToPosition(0.0)
 			)
 		);
     }
