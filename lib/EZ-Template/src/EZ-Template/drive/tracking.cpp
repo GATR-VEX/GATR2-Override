@@ -4,6 +4,8 @@ License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at http://mozilla.org/MPL/2.0/.
 */
 
+#include <cmath>  // GATR2
+
 #include "EZ-Template/drive/drive.hpp"
 #include "EZ-Template/tracking_wheel.hpp"
 #include "EZ-Template/util.hpp"
@@ -142,12 +144,17 @@ void Drive::ez_tracking_task() {
   // of this function is EZ-Template's own odometry.
   if (odom_external_enabled()) {
     odom_current = external_pose_get();
-    xy_current_fake = fabs(is_past_target({0.0, 0.0}, odom_pose_get()));
+    // GATR2: the distance moved since the last call. EZ-Template's own
+    // measure, below, projects the pose from (0, 0) onto the direction to the
+    // point it faces, so it swings by the distance from (0, 0) times any change
+    // in that direction: inches per call on a field pose far from (0, 0).
     if (!was_odom_just_set)
-      xy_delta_fake = fabs(xy_current_fake - xy_last_fake);
-    else
+      xy_delta_fake = std::hypot(odom_current.x - external_last_xy.x, odom_current.y - external_last_xy.y);
+    else {
+      xy_delta_fake = 0.0;
       was_odom_just_set = false;
-    xy_last_fake = xy_current_fake;
+    }
+    external_last_xy = odom_current;
     return;
   }
 

@@ -21,6 +21,12 @@ files untouched, so `git diff` against it shows them all.
   `drive_imu_calibrate()` does nothing, so it never resets an IMU the pose
   source uses. The robot program wires it to the localizer in
   `brain/src/chassis.cpp`.
+- **Distance moved, with the external pose**: odom moves count progress from
+  `xy_delta_fake`, which upstream measures by projecting the pose from (0, 0)
+  onto the direction to the point being faced. Far from (0, 0) that swings by
+  the distance times any change in direction, inches per tick on a field pose.
+  With the external pose it is the straight-line distance moved since the last
+  tracking call.
 - **No liblvgl**: this project has no liblvgl, so the `pros::lcd` calls are
   unresolved weak symbols. `ez::util::lcd_available()` guards each one; without
   it the auton selector and PID tuner screens show nothing.
