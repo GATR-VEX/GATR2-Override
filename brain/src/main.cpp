@@ -36,7 +36,7 @@ namespace {
 
     // With no turn asked for, driving keeps the heading. In tank that is the two
     // sticks within about 10% of each other.
-    constexpr bool kHoldHeading = true;
+    constexpr bool kHoldHeading = false;
 
     // The sticks as drive inputs, each -1..1.
     double forwardInput(CommandController& controller) {
