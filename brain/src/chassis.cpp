@@ -10,20 +10,11 @@
 #include "localization.h"
 #include "pros/rtos.hpp"
 
-/*
- * Tank drive on omni wheels. Same motors as Rohan's mecanum drivetrain
- * (subsystems/drivetrain.cpp): left front {2, -7} and back {-10, 6}, right
- * front {-1, 4} and back {-5, 9}. A minus reverses the motor, so positive
- * drives forward on both sides.
- * Blue cartridges (600 rpm) straight to the wheels. Wheel diameter is a guess:
- * the old code only says "Example: 4-inch wheels". It only matters to
- * EZ-Template's drive distance PID, which counts motor turns.
- */
 ez::Drive chassis(
     {2, -7, -10, 6}, // left
     {-1, 4, -5, 9},  // right
     18,              // VEX IMU, the localizer's. Unused once connected
-    4.0,             // wheel diameter, in. Unconfirmed
+    4.0,             // wheel diameter, in
     600);            // cartridge rpm, 1:1 to the wheels
 
 namespace

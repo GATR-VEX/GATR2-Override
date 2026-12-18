@@ -40,7 +40,7 @@ namespace k {
     static constexpr double DEADBAND = 0.05;
 
     // Heading hold in driver control: output per rad of heading error, less
-    // output per rad/s of turning, and at most HOLD_MAX. Untuned.
+    // output per rad/s of turning, and at most HOLD_MAX.
     static constexpr double HOLD_KP  = 2.0;
     static constexpr double HOLD_KD  = 0.15;
     static constexpr double HOLD_MAX = 0.5;

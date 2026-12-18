@@ -26,7 +26,7 @@ const locagatr::TrackingWheel kForwardTrackingWheel{
     .axis           = locagatr::Axis::kForward,
     .counts_per_rev = 2000,
     .diameter       = 2.5,
-    .direction      = 1, // 2026-12-18: -1 read x falling driving forward
+    .direction      = 1,
     .offset         = 6.73,
 };
 

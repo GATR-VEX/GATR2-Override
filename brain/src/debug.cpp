@@ -215,7 +215,7 @@ void report(uint32_t loops_since) {
     const auto& pose    = status.estimate.pose;
     const auto& vel     = status.velocity;
 
-    // Nonzero when connected. Over the radio it is not the 1 the docs promise.
+    // Nonzero when connected: 2 over the radio.
     const bool connected = pros::c::controller_is_connected(kController) != 0;
     const auto stick     = [](pros::controller_analog_e_t axis) {
         return pros::c::controller_get_analog(kController, axis);

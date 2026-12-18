@@ -22,8 +22,8 @@ void noteSchedulerLoop(uint32_t loop_us);
 // What each subsystem is running, one line. Call when it changes.
 void noteCommands(const std::string& summary);
 
-// Whether the localizer's pose is live. "localizer running" only meant it
-// started: with the board unplugged it keeps running and x, y freeze.
+// Whether the localizer's pose follows the robot. With a sensor gone it keeps
+// running and holds that part of the pose.
 struct LocalizerHealth {
     bool        xy_live;      // control board streaming: x and y follow the robot
     bool        heading_live; // IMU reading: the heading follows the robot

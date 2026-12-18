@@ -245,8 +245,7 @@ void initialize() {
 
     static CommandController controller(pros::E_CONTROLLER_MASTER);
 
-	// Rohan's Drivetrain (mecanum) is not built while EZ-Template drives the
-	// same motors as a tank drive. Kept for when the mecanum wheels go back on.
+	// No Drivetrain: chassis (EZ-Template) drives the same motors.
     static Elevator elevator;
 	static Arm arm;
 	static Manipulator manipulator;
