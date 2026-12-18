@@ -182,6 +182,10 @@ namespace {
         const auto pose = localizer.getPose();
         pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", debug::localizerHealth().text);
         pros::screen::print(pros::E_TEXT_MEDIUM, 1, "x %8.2f  y %8.2f  h %6.1f", pose.x, pose.y, pose.heading);
+        const auto r = debug::localizerRates();
+        pros::screen::print(pros::E_TEXT_MEDIUM, 2, "loc %3lu Hz  board %3lu/s  drop %lu/s  over %lu    ",
+                            static_cast<unsigned long>(r.tick_hz), static_cast<unsigned long>(r.frame_hz),
+                            static_cast<unsigned long>(r.dropped_hz), static_cast<unsigned long>(r.overruns));
     }
 
     void schedulerLoop(std::vector<Watched>& watched) {

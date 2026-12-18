@@ -4,6 +4,7 @@
 
 #include "debug.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdarg>
@@ -29,6 +30,8 @@ constexpr Ticks    kControllerTicks = 3;   // 60 ms; the controller drops prints
 constexpr Ticks    kReportTicks     = 10;  // 200 ms
 constexpr Ticks    kDetailTicks     = 100; // 2 s
 constexpr int      kPorts           = 21;
+constexpr uint32_t kExpectedTickHz  = 100; // localization.cpp rate_hz
+constexpr uint32_t kExpectedFrameHz = 500; // the control board sends every 2 ms
 
 constexpr auto kController = pros::E_CONTROLLER_MASTER;
 
@@ -37,6 +40,24 @@ std::atomic<uint32_t> scheduler_loops{0};
 std::atomic<uint32_t> scheduler_worst_us{0}; // since the last report
 pros::Mutex           commands_mutex;
 std::string           commands = "scheduler not running yet";
+
+// Written by the Debug task every 200 ms, read by anyone.
+pros::Mutex    rates_mutex;
+LocalizerRates rates;
+
+// Counters at the start of the window, and the window's spread for the 2 s detail.
+struct RateWindow {
+    uint32_t ticks    = 0;
+    uint32_t frames   = 0;
+    uint32_t dropped  = 0;
+    uint32_t overruns = 0;
+    uint32_t stale    = 0; // 20 ms checks in this window that found the board not streaming
+    bool     primed   = false;
+};
+RateWindow     window;
+LocalizerRates lowest;  // over the 2 s detail
+LocalizerRates highest; // over the 2 s detail
+bool           spread_empty = true;
 
 struct Button {
     const char*                  name;
@@ -142,6 +163,51 @@ void logHealthChange(const char*& last) {
     }
 }
 
+// Every 20 ms: whether the board is streaming right now.
+void sampleBoard() {
+    const auto& board = localizer.getStatus().sensors.board;
+    if (!board.port_open || !board.fresh) {
+        ++window.stale;
+    }
+}
+
+// A counter's change, 0 if it went backward (the link reopened).
+uint32_t since(uint32_t now, uint32_t then) { return now >= then ? now - then : 0; }
+
+// Every 200 ms: the rates over the window just ended.
+void measureRates(Ticks window_ticks) {
+    const auto  status = localizer.getStatus();
+    const auto& board  = status.sensors.board;
+    const auto  per_s  = [&](uint32_t count) { return count * 1000 / (window_ticks * kTickMs); };
+
+    LocalizerRates now;
+    if (window.primed) {
+        now.tick_hz    = per_s(since(status.ticks, window.ticks));
+        now.frame_hz   = per_s(since(board.frames, window.frames));
+        now.dropped_hz = per_s(since(board.dropped, window.dropped));
+        now.overruns   = since(status.overruns, window.overruns);
+    }
+    now.stale = window.stale;
+    window    = {status.ticks, board.frames, board.dropped, status.overruns, 0, true};
+    {
+        std::lock_guard lock(rates_mutex);
+        rates = now;
+    }
+
+    if (spread_empty) {
+        lowest = highest = now;
+        spread_empty     = false;
+        return;
+    }
+    lowest.tick_hz     = std::min(lowest.tick_hz, now.tick_hz);
+    lowest.frame_hz    = std::min(lowest.frame_hz, now.frame_hz);
+    highest.tick_hz    = std::max(highest.tick_hz, now.tick_hz);
+    highest.frame_hz   = std::max(highest.frame_hz, now.frame_hz);
+    highest.dropped_hz = std::max(highest.dropped_hz, now.dropped_hz);
+    highest.overruns   += now.overruns;
+    highest.stale      += now.stale;
+}
+
 // Every 200 ms: mode, scheduler, controller, pose, and what each motor is given.
 void report(uint32_t loops_since) {
     const auto worst_us = scheduler_worst_us.exchange(0);
@@ -183,11 +249,32 @@ void report(uint32_t loops_since) {
                 static_cast<unsigned long>(status.ticks), static_cast<unsigned long>(status.overruns),
                 localizerHealth().text);
     std::printf("            motor volts%s\n", motors.empty() ? " none plugged in" : motors.c_str());
+
+    const auto r = localizerRates();
+    std::printf("            rates: localizer %3lu Hz (want %lu) | board %3lu frames/s (want %lu), dropped %lu/s | "
+                "overruns %lu | board not streaming at %lu of %lu checks%s\n",
+                static_cast<unsigned long>(r.tick_hz), static_cast<unsigned long>(kExpectedTickHz),
+                static_cast<unsigned long>(r.frame_hz), static_cast<unsigned long>(kExpectedFrameHz),
+                static_cast<unsigned long>(r.dropped_hz), static_cast<unsigned long>(r.overruns),
+                static_cast<unsigned long>(r.stale), static_cast<unsigned long>(kReportTicks),
+                r.tick_hz < kExpectedTickHz * 9 / 10 || r.frame_hz < kExpectedFrameHz * 9 / 10 || r.dropped_hz > 0 ||
+                        r.overruns > 0 || r.stale > 0
+                    ? "  <-- check"
+                    : "");
 }
 
 // Every 2 s: competition, battery, every port, every motor in full, the localizer's own report.
 void detail() {
     std::printf("[%9.3f] ---- detail ----\n", seconds());
+    if (!spread_empty) {
+        std::printf("            rates over 2 s: localizer %lu-%lu Hz | board %lu-%lu frames/s, dropped up to %lu/s | "
+                    "overruns %lu | board not streaming at %lu of %lu checks\n",
+                    static_cast<unsigned long>(lowest.tick_hz), static_cast<unsigned long>(highest.tick_hz),
+                    static_cast<unsigned long>(lowest.frame_hz), static_cast<unsigned long>(highest.frame_hz),
+                    static_cast<unsigned long>(highest.dropped_hz), static_cast<unsigned long>(highest.overruns),
+                    static_cast<unsigned long>(highest.stale), static_cast<unsigned long>(kDetailTicks));
+        spread_empty = true;
+    }
     std::printf("            competition connected %s, field %s, switch %s | battery %.2f V %.0f%% | "
                 "controller battery %ld%%\n",
                 yesNo(pros::c::competition_is_connected()), yesNo(pros::c::competition_is_field()),
@@ -236,11 +323,13 @@ void run(void*) {
         logButtonChanges(held, buttons);
         buttons = held;
         logHealthChange(health);
+        sampleBoard();
 
         if (tick % kControllerTicks == 0) {
             showPoseOnController(tick / kControllerTicks);
         }
         if (tick % kReportTicks == 0) {
+            measureRates(kReportTicks);
             const auto loops = scheduler_loops.load();
             report(loops - loops_last);
             loops_last = loops;
@@ -255,6 +344,11 @@ void run(void*) {
 }
 
 } // namespace
+
+LocalizerRates localizerRates() {
+    std::lock_guard lock(rates_mutex);
+    return rates;
+}
 
 LocalizerHealth localizerHealth() {
     const auto status = localizer.getStatus();

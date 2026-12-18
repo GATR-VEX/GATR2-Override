@@ -31,4 +31,15 @@ struct LocalizerHealth {
 };
 LocalizerHealth localizerHealth();
 
+// How fast things arrived over the last 200 ms, per second. Expect the
+// localizer at its rate_hz (100) and the board at 500 frames/s.
+struct LocalizerRates {
+    uint32_t tick_hz    = 0; // localizer ticks
+    uint32_t frame_hz   = 0; // good frames from the control board
+    uint32_t dropped_hz = 0; // frames that failed their check
+    uint32_t overruns   = 0; // ticks that ran long, this window
+    uint32_t stale      = 0; // of the window's 20 ms checks, how many found the board not streaming
+};
+LocalizerRates localizerRates();
+
 } // namespace debug
