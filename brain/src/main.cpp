@@ -1,4 +1,5 @@
 #include "main.h"
+#include "positions.h"
 
 #include <cstdio>
 #include <string>
@@ -154,27 +155,67 @@ namespace {
             )
         );
 
-		controller.a().onTrue(
-    		commands::sequence(
-        		commands::parallel(
-					elevator.runToPosition(3.5),
-            		arm.runToPosition(-3.14 / 4),
-            		manipulator.runPivotToPosition(3.14 / 2)
-        		)
-			)
+		controller.up().onTrue(
+			manipulator.runRollerVoltage(9.0)
+		).onFalse(
+			manipulator.runRollerVoltage(0.0)
+
 		);
 
-		controller.b().whileTrue(
-			manipulator.runRollerVoltage(-12.0)
+		controller.down().onTrue(
+			manipulator.runRollerVoltage(-9.0)
+		).onFalse(
+			manipulator.runRollerVoltage(0.0)
+		);
+
+		controller.a().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::MATCHLOADER),
+					manipulator.runPivotToPosition(positions::manipulator::MATCHLOADER)
+				),
+				elevator.runToPosition(positions::elevator::RETRACTED)
+			)
 		);
 
 		controller.x().onTrue(
-			commands::parallel(
-				arm.runToPosition(-3.14/ 2.3),
-				manipulator.runPivotToPosition(0.0)
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::HIGH_SCORING_POSITION),
+					manipulator.runPivotToPosition(positions::manipulator::SCORE_HIGH)
+				)
 			)
 		);
+
+		controller.y().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::LOW_SCORING_POSITION),
+					manipulator.runPivotToPosition(positions::manipulator::SCORE_LOW)
+				),
+				elevator.runToPosition(positions::elevator::PIN_SCORING_HEIGHT)
+			)
+		);
+
+		controller.b().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::STOWED),
+					manipulator.runPivotToPosition(positions::manipulator::STOWED)
+				),
+				elevator.runToPosition(positions::elevator::RETRACTED)
+			)
+		);
+
+		controller.l2().onTrue(
+			manipulator.runPivotToPosition(manipulator.getPivotPositionContinuous() + positions::PI)
+		);
     }
+
 
     // Test route: 24 in forward, then 24 in left, ending facing +y.
     CommandPtr autonomousRoutine(Drivetrain& drivetrain) {

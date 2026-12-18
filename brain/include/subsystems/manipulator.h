@@ -31,6 +31,11 @@ class Manipulator: public Subsystem {
 	public:
 		Manipulator();
 
+		enum class PivotDirection {
+			COUNTERCLOCKWISE,
+			CLOCKWISE
+		};
+
 		void periodic() override;
 		void periodicAfterScheduler() override;
 
