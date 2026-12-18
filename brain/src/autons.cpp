@@ -17,13 +17,12 @@ namespace
 constexpr int kDriveSpeed = 110;
 constexpr int kTurnSpeed  = 90;
 
-// What autonomous() runs. There is no selector on the Brain screen: EZ-Template's
-// needs liblvgl, which this project does not install.
+// What autonomous() runs
 constexpr auto kSelected = odomTest;
 
 } // namespace
 
-// EZ-Template's example values, untuned for this robot.
+// PID constants, exit conditions, slew and odom settings.
 void setConstants() {
     // P, I, D (and start I for turns)
     chassis.pid_drive_constants_set(20.0, 0.0, 100.0);        // forward and back, odom or not
@@ -76,12 +75,13 @@ void turnTest() {
 }
 
 void odomTest() {
-    // To the point 24 in straight ahead, then back to the start in reverse.
-    // Points without a heading: the robot just drives to them.
+    // 36 in straight ahead, facing the start heading, then back to the start in
+    // reverse, ending 25 deg clockwise of it. Points with a heading are
+    // boomerang moves.
     const ez::pose start = chassis.odom_pose_get();
     const double   angle = ez::util::to_rad(start.theta);
-    const ez::pose ahead{start.x + 24 * std::sin(angle), start.y + 24 * std::cos(angle)};
-    const ez::pose back{start.x, start.y};
+    const ez::pose ahead{start.x + 36 * std::sin(angle), start.y + 36 * std::cos(angle), start.theta};
+    const ez::pose back{start.x, start.y, start.theta + 25};
 
     chassis.pid_odom_set({ahead, ez::fwd, kDriveSpeed}, true);
     chassis.pid_wait();
