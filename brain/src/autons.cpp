@@ -5,9 +5,12 @@
 
 #include "autons.h"
 
+#include <atomic>
 #include <cmath>
 
 #include "chassis.h"
+#include "debug.h"
+#include "pros/rtos.hpp"
 
 namespace autons
 {
@@ -19,6 +22,45 @@ constexpr int kTurnSpeed  = 90;
 
 // What autonomous() runs
 constexpr auto kSelected = odomTest;
+
+// The trace: EZ-Template's state on the terminal every 40 ms while a routine runs.
+constexpr uint32_t   kTraceMs = 40;
+std::atomic<bool>    tracing{false};
+std::atomic<const char*> step_name{""};
+
+const char* modeName(ez::e_mode mode) {
+    switch (mode) {
+        case ez::DISABLE: return "off";
+        case ez::SWING: return "swing";
+        case ez::TURN: return "turn";
+        case ez::TURN_TO_POINT: return "turn-pt";
+        case ez::DRIVE: return "drive";
+        case ez::POINT_TO_POINT: return "ptp";
+        case ez::PURE_PURSUIT: return "pp";
+        default: return "?";
+    }
+}
+
+// x, y, theta in EZ-Template's frame. xy err: distance left, signed. ang err:
+// heading error, deg. L, R: volts on the first motor of each side.
+void trace(void*) {
+    while (tracing) {
+        const auto pose = chassis.odom_pose_get();
+        debug::log("auton %-6s %-7s | ez x %7.2f y %7.2f th %7.1f | xy err %6.2f out %6.1f | ang err %6.1f out %6.1f | "
+                   "L %+5.1f R %+5.1f",
+                   step_name.load(), modeName(chassis.drive_mode_get()), pose.x, pose.y, pose.theta,
+                   chassis.xyPID.error, chassis.xyPID.output, chassis.current_a_odomPID.error,
+                   chassis.current_a_odomPID.output, chassis.left_motors[0].get_voltage() / 1000.0,
+                   chassis.right_motors[0].get_voltage() / 1000.0);
+        pros::delay(kTraceMs);
+    }
+}
+
+// Names the step in the trace and logs where it is going.
+void step(const char* name, const ez::pose& target) {
+    step_name = name;
+    debug::log("auton step %s: to ez x %.2f y %.2f th %.1f", name, target.x, target.y, target.theta);
+}
 
 } // namespace
 
@@ -56,7 +98,13 @@ void setConstants() {
     chassis.pid_angle_behavior_set(ez::shortest); // turns take the short way round
 }
 
-void run() { kSelected(); }
+void run() {
+    tracing = true;
+    pros::Task trace_task(trace, nullptr, "Auton trace");
+    kSelected();
+    tracing = false;
+    debug::log("auton done");
+}
 
 void driveTest() {
     chassis.pid_drive_set(24_in, kDriveSpeed, true);
@@ -83,8 +131,10 @@ void odomTest() {
     const ez::pose ahead{start.x + 36 * std::sin(angle), start.y + 36 * std::cos(angle), start.theta};
     const ez::pose back{start.x, start.y, start.theta + 25};
 
+    step("out", ahead);
     chassis.pid_odom_set({ahead, ez::fwd, kDriveSpeed}, true);
     chassis.pid_wait();
+    step("back", back);
     chassis.pid_odom_set({back, ez::rev, kDriveSpeed}, true);
     chassis.pid_wait();
 }
