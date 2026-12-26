@@ -1,14 +1,43 @@
 #pragma once
 
+#include <vector>
+
+#include "commands/subsystem.h"
 #include "pros/motor_group.hpp"
 
-namespace elevator {
-	extern pros::MotorGroup leftMotors;
-	extern pros::MotorGroup rightMotors;
+class Elevator: public Subsystem {
+	private:
+		pros::MotorGroup motors;
 
-	void set_position(double position);
-	void set_position_relative(double position);
-	void initialize();
-	void periodic(); //Runs Periodically
-	void zero(); //Zeroes the Lift
-}
+		double current_position = 0.0;
+		double target_position = 0.0;
+		double current_velocity = 0.0;
+		double current = 0.0;
+		double temperature = 0.0;
+
+		bool at_target_position = false;
+		bool zeroed = true;
+
+		void setVoltage(double volts);
+
+		double getRawPosition(std::vector<double> positions);
+		double getRawVelocity(std::vector<double> velocities);
+		double getRawCurrent();
+		double getRawTemperature();
+	public:
+		Elevator();
+
+		void periodic() override;
+		void periodicAfterScheduler() override;
+
+		double getPosition();
+		double getVelocity();
+
+		bool atTargetPosition() const;
+
+		CommandPtr zero();
+		CommandPtr stow();
+		CommandPtr manual(std::function<bool()> raise, std::function<bool()> lower);
+		CommandPtr runToPosition(double position);
+};
+

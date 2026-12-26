@@ -35,7 +35,27 @@ GATR2_LIB_INC_locagatr := \
 	$(GATR2_LIB_ROOT)/locaGATR/include
 
 GATR2_LIB_SRC_core := \
-	$(GATR2_LIB_ROOT)/core/src/math/geometry/Transform.cpp
+	$(GATR2_LIB_ROOT)/core/src/math/geometry/Transform.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/command_ptr.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/commands.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/event_loop.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/scheduler.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/subsystem.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/trigger.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/functional_command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/wait_command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/command_group.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/sequential_command_group.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/parallel_command_group.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/parallel_race_group.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/parallel_deadline_group.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/select_command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/conditional_command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/deferred_command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/repeat_command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/commands/proxy_command.cpp \
+	$(GATR2_LIB_ROOT)/core/src/controllers/command_controller.cpp
 
 GATR2_LIB_INC_core := \
 	$(GATR2_LIB_ROOT)/core/include

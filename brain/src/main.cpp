@@ -1,33 +1,180 @@
 #include "main.h"
+#include "positions.h"
 
-#include <cstdio>
+#include "commands/scheduler.h"
+#include "commands/commands.h"
+#include "controllers/command_controller.h"
 
-#include "localization.h"
-#include "drive.h"
-#include "subsystems/wrist.h"
+#include "pros/screen.h"
+
+#include "subsystems/drivetrain.h"
 #include "subsystems/elevator.h"
-#include "subsystems/endEffector.h"
-#include "scoreMacros.h"
+#include "subsystems/arm.h"
+#include "subsystems/manipulator.h"
+#include <numbers>
 
-// Against the red wall, halfway up it, facing blue. docs/field-frame.md.
-constexpr locagatr::Pose kStartPose{7.5, 69.5, 0};
+namespace {
+    constexpr uint32_t LOOP_PERIOD_MS = 10;
 
-// Brain screen refresh.
-constexpr uint32_t kScreenPeriodMs = 100;
+    enum class RobotMode {
+        DISABLED,
+        AUTONOMOUS,
+        TELEOP
+    };
+
+	static constexpr double PI = std::numbers::pi_v<double>;
+
+    RobotMode getRobotMode() {
+        if (pros::competition::is_disabled()) {
+            return RobotMode::DISABLED;
+        }
+
+        if (pros::competition::is_autonomous()) {
+            return RobotMode::AUTONOMOUS;
+        }
+
+        return RobotMode::TELEOP;
+    }
+
+    void configureBindings(CommandController& controller, Drivetrain& drivetrain, Elevator& elevator, Arm& arm, Manipulator& manipulator) {
+		Scheduler::setDefaultCommand(
+			&drivetrain,
+			drivetrain.teleopDrive(
+        		[&controller] {
+            		return controller.getLeftY();
+        		},
+        		[&controller] {
+            		return -0;
+        		},
+        		[&controller] {
+            		return -controller.getRightX();
+        		},
+        		[] {
+            		return false;
+        		}
+			)
+		);
+
+		Scheduler::setDefaultCommand(
+            &elevator,
+            elevator.manual(
+                [&controller] {
+                    return controller.getController().get_digital(pros::E_CONTROLLER_DIGITAL_R1) == 1;
+                },
+                [&controller] {
+                    return controller.getController().get_digital(pros::E_CONTROLLER_DIGITAL_R2) == 1;
+                }
+            )
+        );
+
+		controller.up().onTrue(
+			manipulator.runRollerVoltage(9.0)
+		).onFalse(
+			manipulator.runRollerVoltage(0.0)
+
+		);
+
+		controller.down().onTrue(
+			manipulator.runRollerVoltage(-9.0)
+		).onFalse(
+			manipulator.runRollerVoltage(0.0)
+		);
+
+		controller.a().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::MATCHLOADER),
+					manipulator.runPivotToPosition(positions::manipulator::MATCHLOADER)
+				),
+				elevator.runToPosition(positions::elevator::RETRACTED)
+			)
+		);
+
+		controller.x().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::HIGH_SCORING_POSITION),
+					manipulator.runPivotToPosition(positions::manipulator::SCORE_HIGH)
+				)
+			)
+		);
+
+		controller.y().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::LOW_SCORING_POSITION),
+					manipulator.runPivotToPosition(positions::manipulator::SCORE_LOW)
+				),
+				elevator.runToPosition(positions::elevator::PIN_SCORING_HEIGHT)
+			)
+		);
+
+		controller.b().onTrue(
+			commands::sequence(
+				elevator.runToPosition(positions::elevator::STAGING_BEFORE_COLLIDE),
+				commands::parallel(
+					arm.runToPosition(positions::arm::STOWED),
+					manipulator.runPivotToPosition(positions::manipulator::STOWED)
+				),
+				elevator.runToPosition(positions::elevator::RETRACTED)
+			)
+		);
+
+		controller.l2().onTrue(
+			manipulator.runPivotToPosition(manipulator.getPivotPositionContinuous() + positions::PI)
+		);
+    }
+
+    CommandPtr autonomousRoutine() {
+        return commands::sequence(
+            commands::print("No Autonomous routine has been scheduled, because they dont exist dummy")
+        );
+    }
+
+    void schedulerLoop() {
+        uint32_t now = pros::millis();
+
+        RobotMode previous_mode = RobotMode::DISABLED;
+
+        while (true) {
+            const RobotMode mode = getRobotMode();
+
+            if (mode != previous_mode) {
+                Scheduler::cancelAll();
+
+                if (mode == RobotMode::AUTONOMOUS) {
+                    autonomousRoutine().schedule();
+                }
+
+                previous_mode = mode;
+            }
+
+            Scheduler::run();
+            pros::Task::delay_until(&now, LOOP_PERIOD_MS);
+        }
+    }
+}
 
 void initialize() {
-    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "IMU calibrating, keep still");
+    static CommandController controller(pros::E_CONTROLLER_MASTER);
 
-    const bool started = localizer.start(); // about 2 s
-    std::printf("%s\n", localizer.describe().c_str());
-    localizer.setPose(kStartPose); // place the robot there before running
+	static Drivetrain drivetrain;
+    static Elevator elevator;
+	static Arm arm;
+	static Manipulator manipulator;
 
-    const char* state = started ? "localizer running" : "localizer did not start, see terminal";
-    pros::screen::print(pros::E_TEXT_MEDIUM, 0, "%-48s", state);
+	Scheduler::registerSubsystem(&drivetrain);
+    Scheduler::registerSubsystem(&elevator);
+	Scheduler::registerSubsystem(&arm);
+	Scheduler::registerSubsystem(&manipulator);
 
-    wrist::initialize();
-    elevator::initialize();
-    endEff::initialize();
+    configureBindings(controller, drivetrain, elevator, arm, manipulator);
+
+	pros::screen::print(pros::E_TEXT_MEDIUM, 0, "im alive");
+    static pros::Task scheduler_task(schedulerLoop, "Command Scheduler");
 }
 
 void disabled() {}
@@ -36,35 +183,4 @@ void competition_initialize() {}
 
 void autonomous() {}
 
-
-pros::Controller master(pros::E_CONTROLLER_MASTER);
-
-void opcontrol() {
-    uint32_t last_screen_ms = 0;
-    while (true) {
-        if (pros::millis() - last_screen_ms >= kScreenPeriodMs) {
-            last_screen_ms = pros::millis();
-
-            const auto pose     = localizer.getPose();     // x, y in; heading, pitch, roll deg
-            const auto velocity = localizer.getVelocity(); // forward, left in/s; turn deg/s
-
-            // Fixed widths, so a shorter number covers the last one.
-            pros::screen::print(pros::E_TEXT_MEDIUM, 1, "x %8.2f  y %8.2f  h %6.1f", pose.x, pose.y,
-                                pose.heading);
-            pros::screen::print(pros::E_TEXT_MEDIUM, 2, "pitch %6.1f  roll %6.1f", pose.pitch,
-                                pose.roll);
-            pros::screen::print(pros::E_TEXT_MEDIUM, 3, "fwd %7.1f  left %7.1f  turn %7.1f",
-                                velocity.forward, velocity.left, velocity.turn);
-
-        
-        }
-        mecanumArcadeDrive();
-        displayPositions();
-        macroCheck();
-        elevator::periodic();
-        wrist::periodic();
-        endEff::periodic();
-
-        pros::delay(20);
-    }
-}
+void opcontrol() {}

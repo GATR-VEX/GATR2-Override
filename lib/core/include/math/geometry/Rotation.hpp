@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iostream>
 #include <cmath>
+#include <numbers>
 
 namespace core {
 	class Rotation {
@@ -10,7 +11,7 @@ namespace core {
 			double cosine = 1.0;
 			double sine = 0.0;
 
-			static constexpr double PI = 3.141592653589;
+			static constexpr double PI = std::numbers::pi_v<double>;
 		public:
 			constexpr Rotation() = default;
 			explicit Rotation(double radians): cosine(std::cos(radians)), sine(std::sin(radians)) {};

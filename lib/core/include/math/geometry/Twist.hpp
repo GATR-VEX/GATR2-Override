@@ -37,7 +37,7 @@ namespace core {
 				return {-dx, -dy, -dtheta};
 			}
 
-			constexpr Twist operator-(const Twist& other) {
+			constexpr Twist operator-(const Twist& other) const {
 				return *this + -other;
 			}
 
